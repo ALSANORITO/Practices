@@ -47,6 +47,38 @@ DIAGRAMS: Dict[str, str] = {
      /____|______\
           B
     """,
+    "romboide": r"""
+         _______________
+        /|             /
+     a / | h          / a
+      /__|___________/
+             b
+    """,
+    "pentagono": r"""
+           /\
+          /  \
+         /    \
+        |  ap  | l
+         \ |  /
+          \__/
+           l
+    """,
+    "hexagono": r"""
+          ____
+         /    \  l
+        /  ap  \
+        \  |   /
+         \____/
+           l
+    """,
+    "heptagono": r"""
+           /\
+          /  \  l
+         | ap |
+         \  | /
+          \__/
+           l
+    """,
     "cubo": r"""
         +------+
        /      /|
@@ -176,6 +208,19 @@ def calcular_trapecio(
     }
 
 
+def calcular_romboide(base: float, altura: float, lado: float) -> Dict[str, float]:
+    if lado < altura:
+        raise ValueError("El lado oblicuo (a) no puede ser menor que la altura (h).")
+    return {"perimetro": 2 * (base + lado), "area": base * altura}
+
+
+def calcular_poligono_regular(n: int, lado: float) -> Dict[str, float]:
+    perimetro = n * lado
+    apotema = lado / (2 * math.tan(math.pi / n))
+    area = (perimetro * apotema) / 2
+    return {"perimetro": perimetro, "apotema": apotema, "area": area}
+
+
 def calcular_cubo(arista: float) -> Dict[str, float]:
     return {"volumen": arista ** 3, "area_superficial": 6 * (arista ** 2)}
 
@@ -228,8 +273,11 @@ def calcular_solido_irregular(v_inicial: float, v_final: float) -> float:
 
 def menu_figuras_planas() -> None:
     print("\n--- Figuras Planas (Perímetro y Área) ---")
-    print("1. Cuadrado | 2. Rectángulo | 3. Triángulo | 4. Círculo | 5. Rombo | 6. Trapecio")
-    op = input("Seleccione una opción (1-6): ").strip()
+    print(
+        "1. Cuadrado | 2. Rectángulo | 3. Triángulo | 4. Círculo | 5. Rombo\n"
+        "6. Trapecio | 7. Romboide | 8. Pentágono | 9. Hexágono | 10. Heptágono"
+    )
+    op = input("Seleccione una opción (1-10): ").strip()
 
     if op == "1":
         show_diagram("cuadrado")
@@ -292,6 +340,30 @@ def menu_figuras_planas() -> None:
                 break
             except ValueError as err:
                 print(f"  [!] {err}")
+    elif op == "7":
+        show_diagram("romboide")
+        while True:
+            base = prompt_positive_float("base (b)")
+            altura = prompt_positive_float("altura (h)")
+            lado = prompt_positive_float("lado oblicuo (a)")
+            try:
+                res = calcular_romboide(base, altura, lado)
+                print("Fórmulas: P = 2 * (b + a) | A = b * h")
+                print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
+    elif op in ("8", "9", "10"):
+        poligonos = {"8": ("pentagono", 5), "9": ("hexagono", 6), "10": ("heptagono", 7)}
+        diag_key, lados_n = poligonos[op]
+        show_diagram(diag_key)
+        lado = prompt_positive_float("lado (l)")
+        res = calcular_poligono_regular(lados_n, lado)
+        print(f"Fórmulas: P = {lados_n} * l | ap = l / (2*tan(pi/{lados_n})) | A = (P * ap) / 2")
+        print(
+            f"Perímetro = {res['perimetro']:.4f} | Apotema = {res['apotema']:.4f} | "
+            f"Área = {res['area']:.4f}"
+        )
     else:
         print("  [!] Opción no válida.")
 

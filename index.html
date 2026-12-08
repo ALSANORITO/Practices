@@ -400,6 +400,43 @@
         ],
         formulas: ["Perímetro: P = B + b + l₁ + l₂", "Área: A = ((B + b) · h) / 2"]
       },
+      romboide: {
+        nombre: "Romboide",
+        categoria: "planas",
+        campos: [
+          { key: "base", label: "Base (b)", default: 8 },
+          { key: "altura", label: "Altura (h)", default: 4 },
+          { key: "lado", label: "Lado oblicuo (a)", default: 5 }
+        ],
+        formulas: ["Perímetro: P = 2 · (b + a)", "Área: A = b · h"]
+      },
+      pentagono: {
+        nombre: "Pentágono",
+        categoria: "planas",
+        campos: [{ key: "lado", label: "Lado (l)", default: 6 }],
+        formulas: [
+          "Perímetro: P = 5 · l",
+          "Apotema: ap = l / (2 · tan(π/5)) | Área: A = (P · ap) / 2"
+        ]
+      },
+      hexagono: {
+        nombre: "Hexágono",
+        categoria: "planas",
+        campos: [{ key: "lado", label: "Lado (l)", default: 6 }],
+        formulas: [
+          "Perímetro: P = 6 · l",
+          "Apotema: ap = l / (2 · tan(π/6)) | Área: A = (P · ap) / 2"
+        ]
+      },
+      heptagono: {
+        nombre: "Heptágono",
+        categoria: "planas",
+        campos: [{ key: "lado", label: "Lado (l)", default: 6 }],
+        formulas: [
+          "Perímetro: P = 7 · l",
+          "Apotema: ap = l / (2 · tan(π/7)) | Área: A = (P · ap) / 2"
+        ]
+      },
       cubo: {
         nombre: "Cubo",
         categoria: "solidos",
@@ -635,6 +672,37 @@
           pasos: [`P = ${v.b_mayor} + ${v.b_menor} + ${v.l1} + ${v.l2} = ${p.toFixed(4)} u`, `A = ((${v.b_mayor} + ${v.b_menor}) × ${v.altura}) / 2 = ${a.toFixed(4)} u²`]
         };
       }
+      if (shape === "romboide") {
+        if (v.lado < v.altura) {
+          throw new Error("El lado oblicuo (a) no puede ser menor que la altura (h).");
+        }
+        const p = 2 * (v.base + v.lado), a = v.base * v.altura;
+        return {
+          resultados: [
+            { etiqueta: "Perímetro (P)", valor: p.toFixed(4), unidad: "u" },
+            { etiqueta: "Área (A)", valor: a.toFixed(4), unidad: "u²" }
+          ],
+          pasos: [`P = 2 × (${v.base} + ${v.lado}) = ${p.toFixed(4)} u`, `A = ${v.base} × ${v.altura} = ${a.toFixed(4)} u²`]
+        };
+      }
+      if (shape === "pentagono" || shape === "hexagono" || shape === "heptagono") {
+        const n = { pentagono: 5, hexagono: 6, heptagono: 7 }[shape];
+        const p = n * v.lado;
+        const ap = v.lado / (2 * Math.tan(Math.PI / n));
+        const a = (p * ap) / 2;
+        return {
+          resultados: [
+            { etiqueta: "Perímetro (P)", valor: p.toFixed(4), unidad: "u" },
+            { etiqueta: "Área (A)", valor: a.toFixed(4), unidad: "u²" },
+            { etiqueta: "Apotema (ap)", valor: ap.toFixed(4), unidad: "u" }
+          ],
+          pasos: [
+            `P = ${n} × ${v.lado} = ${p.toFixed(4)} u`,
+            `ap = ${v.lado} / (2 × tan(π/${n})) = ${ap.toFixed(4)} u`,
+            `A = (${p.toFixed(4)} × ${ap.toFixed(4)}) / 2 = ${a.toFixed(4)} u²`
+          ]
+        };
+      }
       if (shape === "cubo") {
         const vol = v.arista ** 3, as = 6 * (v.arista ** 2);
         return {
@@ -829,6 +897,37 @@
           + txt(cx, cy - th/2 - 12, `b = ${v.b_menor}`)
           + txt(cx, cy + th/2 + 24, `B = ${v.b_mayor}`)
           + txt(cx - tw/2 + 34, cy + 4, `h = ${v.altura}`, "#dc2626");
+      } else if (shape === "romboide") {
+        const bw = 200, rh = 115, shift = 48;
+        const p1 = `${cx - bw/2 + shift},${cy - rh/2}`;
+        const p2 = `${cx + bw/2 + shift},${cy - rh/2}`;
+        const p3 = `${cx + bw/2 - shift},${cy + rh/2}`;
+        const p4 = `${cx - bw/2 - shift},${cy + rh/2}`;
+        const hx = cx - bw/2 + shift;
+        body = `<polygon points="${p1} ${p2} ${p3} ${p4}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${hx}" y1="${cy - rh/2}" x2="${hx}" y2="${cy + rh/2}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(cx - shift * 0.4, cy + rh/2 + 24, `b = ${v.base}`)
+          + txt(hx + 34, cy + 4, `h = ${v.altura}`, "#dc2626")
+          + txt(cx - bw/2 - 14, cy - 6, `a = ${v.lado}`);
+      } else if (shape === "pentagono" || shape === "hexagono" || shape === "heptagono") {
+        const n = { pentagono: 5, hexagono: 6, heptagono: 7 }[shape];
+        const r = 92;
+        const start = n % 2 === 1 ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / n;
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const ang = start + (2 * Math.PI * i) / n;
+          pts.push([cx + r * Math.cos(ang), cy + r * Math.sin(ang)]);
+        }
+        const ptsAttr = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+        const midIdx = Math.floor(n / 2);
+        const pa = pts[midIdx], pb = pts[(midIdx + 1) % n];
+        const mx = (pa[0] + pb[0]) / 2, my = (pa[1] + pb[1]) / 2;
+        const ap = v.lado / (2 * Math.tan(Math.PI / n));
+        body = `<polygon points="${ptsAttr}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="4" fill="#dc2626"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(cx + 42, (cy + my) / 2 + 4, `ap=${ap.toFixed(2)}`, "#dc2626")
+          + txt((pts[0][0] + pts[1][0]) / 2 + 38, (pts[0][1] + pts[1][1]) / 2 - 10, `l = ${v.lado}`);
       } else if (shape === "cubo" || shape === "prisma") {
         const rw = shape === "cubo" ? 120 : 155, rh = shape === "cubo" ? 120 : 95;
         const dx = 48, dy = -38;

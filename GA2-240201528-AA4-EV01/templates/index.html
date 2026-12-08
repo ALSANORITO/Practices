@@ -524,6 +524,37 @@
           + txt(cx, cy - th/2 - 12, `b = ${v.b_menor}`)
           + txt(cx, cy + th/2 + 24, `B = ${v.b_mayor}`)
           + txt(cx - tw/2 + 34, cy + 4, `h = ${v.altura}`, "#dc2626");
+      } else if (shape === "romboide") {
+        const bw = 200, rh = 115, shift = 48;
+        const p1 = `${cx - bw/2 + shift},${cy - rh/2}`;
+        const p2 = `${cx + bw/2 + shift},${cy - rh/2}`;
+        const p3 = `${cx + bw/2 - shift},${cy + rh/2}`;
+        const p4 = `${cx - bw/2 - shift},${cy + rh/2}`;
+        const hx = cx - bw/2 + shift;
+        body = `<polygon points="${p1} ${p2} ${p3} ${p4}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${hx}" y1="${cy - rh/2}" x2="${hx}" y2="${cy + rh/2}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(cx - shift * 0.4, cy + rh/2 + 24, `b = ${v.base}`)
+          + txt(hx + 34, cy + 4, `h = ${v.altura}`, "#dc2626")
+          + txt(cx - bw/2 - 14, cy - 6, `a = ${v.lado}`);
+      } else if (shape === "pentagono" || shape === "hexagono" || shape === "heptagono") {
+        const n = { pentagono: 5, hexagono: 6, heptagono: 7 }[shape];
+        const r = 92;
+        const start = n % 2 === 1 ? -Math.PI / 2 : -Math.PI / 2 + Math.PI / n;
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const ang = start + (2 * Math.PI * i) / n;
+          pts.push([cx + r * Math.cos(ang), cy + r * Math.sin(ang)]);
+        }
+        const ptsAttr = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+        const midIdx = Math.floor(n / 2);
+        const pa = pts[midIdx], pb = pts[(midIdx + 1) % n];
+        const mx = (pa[0] + pb[0]) / 2, my = (pa[1] + pb[1]) / 2;
+        const ap = v.lado / (2 * Math.tan(Math.PI / n));
+        body = `<polygon points="${ptsAttr}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="4" fill="#dc2626"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(cx + 42, (cy + my) / 2 + 4, `ap=${ap.toFixed(2)}`, "#dc2626")
+          + txt((pts[0][0] + pts[1][0]) / 2 + 38, (pts[0][1] + pts[1][1]) / 2 - 10, `l = ${v.lado}`);
       } else if (shape === "cubo" || shape === "prisma") {
         const rw = shape === "cubo" ? 120 : 155, rh = shape === "cubo" ? 120 : 95;
         const dx = 48, dy = -38;
@@ -548,7 +579,7 @@
           + `<line x1="${cx+rx}" y1="${ty}" x2="${cx+rx}" y2="${by}" stroke="#1e40af" stroke-width="2.5"/>`
           + `<ellipse cx="${cx}" cy="${ty}" rx="${rx}" ry="${ry}" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5"/>`
           + `<line x1="${cx}" y1="${ty}" x2="${cx+rx}" y2="${ty}" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow)"/>`
-          + txt(cx + rx/2, ty - 14, `r = ${v.radio}`, "#dc2626")
+          + txt(cx + rx/2, ty - 28, `r = ${v.radio}`, "#dc2626")
           + txt(cx + rx + 36, cy + 5, `h = ${v.altura}`);
       } else if (shape === "esfera") {
         const r = 86;

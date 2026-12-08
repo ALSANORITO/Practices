@@ -12,9 +12,11 @@ from calculadora_geometrica import (
     calcular_cubo,
     calcular_esfera,
     calcular_piramide,
+    calcular_poligono_regular,
     calcular_prisma,
     calcular_rectangulo,
     calcular_rombo,
+    calcular_romboide,
     calcular_solido_irregular,
     calcular_trapecio,
     calcular_triangulo,
@@ -77,6 +79,43 @@ FIGURAS_META: Dict[str, Dict[str, Any]] = {
             {"key": "l2", "label": "Lado lateral 2 (l2)", "default": 4.5},
         ],
         "formulas": ["Perímetro: P = B + b + l₁ + l₂", "Área: A = ((B + b) · h) / 2"],
+    },
+    "romboide": {
+        "nombre": "Romboide",
+        "categoria": "planas",
+        "campos": [
+            {"key": "base", "label": "Base (b)", "default": 8},
+            {"key": "altura", "label": "Altura (h)", "default": 4},
+            {"key": "lado", "label": "Lado oblicuo (a)", "default": 5},
+        ],
+        "formulas": ["Perímetro: P = 2 · (b + a)", "Área: A = b · h"],
+    },
+    "pentagono": {
+        "nombre": "Pentágono",
+        "categoria": "planas",
+        "campos": [{"key": "lado", "label": "Lado (l)", "default": 6}],
+        "formulas": [
+            "Perímetro: P = 5 · l",
+            "Apotema: ap = l / (2 · tan(π/5)) | Área: A = (P · ap) / 2",
+        ],
+    },
+    "hexagono": {
+        "nombre": "Hexágono",
+        "categoria": "planas",
+        "campos": [{"key": "lado", "label": "Lado (l)", "default": 6}],
+        "formulas": [
+            "Perímetro: P = 6 · l",
+            "Apotema: ap = l / (2 · tan(π/6)) | Área: A = (P · ap) / 2",
+        ],
+    },
+    "heptagono": {
+        "nombre": "Heptágono",
+        "categoria": "planas",
+        "campos": [{"key": "lado", "label": "Lado (l)", "default": 6}],
+        "formulas": [
+            "Perímetro: P = 7 · l",
+            "Apotema: ap = l / (2 · tan(π/7)) | Área: A = (P · ap) / 2",
+        ],
     },
     "cubo": {
         "nombre": "Cubo",
@@ -240,6 +279,33 @@ def _compute(figura: str, v: Dict[str, float]) -> Dict[str, Any]:
             "pasos": [
                 f"P = {v['b_mayor']:g} + {v['b_menor']:g} + {v['l1']:g} + {v['l2']:g} = {r['perimetro']:.4f} u",
                 f"A = (({v['b_mayor']:g} + {v['b_menor']:g}) × {v['altura']:g}) / 2 = {r['area']:.4f} u²",
+            ],
+        }
+    if figura == "romboide":
+        r = calcular_romboide(v["base"], v["altura"], v["lado"])
+        return {
+            "resultados": [
+                {"etiqueta": "Perímetro (P)", "valor": f"{r['perimetro']:.4f}", "unidad": "u"},
+                {"etiqueta": "Área (A)", "valor": f"{r['area']:.4f}", "unidad": "u²"},
+            ],
+            "pasos": [
+                f"P = 2 × ({v['base']:g} + {v['lado']:g}) = {r['perimetro']:.4f} u",
+                f"A = {v['base']:g} × {v['altura']:g} = {r['area']:.4f} u²",
+            ],
+        }
+    if figura in ("pentagono", "hexagono", "heptagono"):
+        n = {"pentagono": 5, "hexagono": 6, "heptagono": 7}[figura]
+        r = calcular_poligono_regular(n, v["lado"])
+        return {
+            "resultados": [
+                {"etiqueta": "Perímetro (P)", "valor": f"{r['perimetro']:.4f}", "unidad": "u"},
+                {"etiqueta": "Área (A)", "valor": f"{r['area']:.4f}", "unidad": "u²"},
+                {"etiqueta": "Apotema (ap)", "valor": f"{r['apotema']:.4f}", "unidad": "u"},
+            ],
+            "pasos": [
+                f"P = {n} × {v['lado']:g} = {r['perimetro']:.4f} u",
+                f"ap = {v['lado']:g} / (2 × tan(π/{n})) = {r['apotema']:.4f} u",
+                f"A = ({r['perimetro']:.4f} × {r['apotema']:.4f}) / 2 = {r['area']:.4f} u²",
             ],
         }
     if figura == "cubo":

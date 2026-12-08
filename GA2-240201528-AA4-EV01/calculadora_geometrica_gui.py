@@ -11,9 +11,11 @@ from calculadora_geometrica import (
     calcular_cubo,
     calcular_esfera,
     calcular_piramide,
+    calcular_poligono_regular,
     calcular_prisma,
     calcular_rectangulo,
     calcular_rombo,
+    calcular_romboide,
     calcular_solido_irregular,
     calcular_trapecio,
     calcular_triangulo,
@@ -71,6 +73,34 @@ FIGURAS_CONFIG: Dict[str, Dict] = {
             ("l2", "Lado lateral 2 (l2)", "4.5"),
         ],
         "formulas": "Perímetro: P = B + b + l₁ + l₂\nÁrea: A = ((B + b) · h) / 2",
+    },
+    "Romboide": {
+        "categoria": "Figuras Planas",
+        "key": "romboide",
+        "campos": [
+            ("base", "Base (b)", "8"),
+            ("altura", "Altura (h)", "4"),
+            ("lado", "Lado oblicuo (a)", "5"),
+        ],
+        "formulas": "Perímetro: P = 2 · (b + a)\nÁrea: A = b · h",
+    },
+    "Pentágono": {
+        "categoria": "Figuras Planas",
+        "key": "pentagono",
+        "campos": [("lado", "Lado (l)", "6")],
+        "formulas": "Perímetro: P = 5 · l\nApotema: ap = l / (2·tan(π/5))\nÁrea: A = (P · ap) / 2",
+    },
+    "Hexágono": {
+        "categoria": "Figuras Planas",
+        "key": "hexagono",
+        "campos": [("lado", "Lado (l)", "6")],
+        "formulas": "Perímetro: P = 6 · l\nApotema: ap = l / (2·tan(π/6))\nÁrea: A = (P · ap) / 2",
+    },
+    "Heptágono": {
+        "categoria": "Figuras Planas",
+        "key": "heptagono",
+        "campos": [("lado", "Lado (l)", "6")],
+        "formulas": "Perímetro: P = 7 · l\nApotema: ap = l / (2·tan(π/7))\nÁrea: A = (P · ap) / 2",
     },
     "Cubo": {
         "categoria": "Sólidos Regulares",
@@ -369,6 +399,17 @@ class CalculadoraGeometricaApp(tk.Tk):
         if key == "trapecio":
             r = calcular_trapecio(v["b_mayor"], v["b_menor"], v["altura"], v["l1"], v["l2"])
             return [f"Perímetro = {r['perimetro']:.4f} u", f"Área      = {r['area']:.4f} u²"]
+        if key == "romboide":
+            r = calcular_romboide(v["base"], v["altura"], v["lado"])
+            return [f"Perímetro = {r['perimetro']:.4f} u", f"Área      = {r['area']:.4f} u²"]
+        if key in ("pentagono", "hexagono", "heptagono"):
+            lados_map = {"pentagono": 5, "hexagono": 6, "heptagono": 7}
+            r = calcular_poligono_regular(lados_map[key], v["lado"])
+            return [
+                f"Perímetro = {r['perimetro']:.4f} u",
+                f"Apotema   = {r['apotema']:.4f} u",
+                f"Área      = {r['area']:.4f} u²",
+            ]
         if key == "cubo":
             r = calcular_cubo(v["arista"])
             return [f"Volumen          = {r['volumen']:.4f} u³", f"Área superficial = {r['area_superficial']:.4f} u²"]
@@ -471,6 +512,41 @@ class CalculadoraGeometricaApp(tk.Tk):
             c.create_text(cx, cy - th / 2 - 18, text=f"b = {v['b_menor']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
             c.create_text(cx, cy + th / 2 + 22, text=f"B = {v['b_mayor']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
             c.create_text(cx - tw / 2 + 32, cy, text=f"h = {v['altura']:g}", fill=accent, font=("Segoe UI", 10, "bold"))
+
+        elif key == "romboide":
+            bw = min(w, h) * 0.48
+            rh = min(w, h) * 0.34
+            shift = bw * 0.24
+            pts = [
+                (cx - bw / 2 + shift, cy - rh / 2),
+                (cx + bw / 2 + shift, cy - rh / 2),
+                (cx + bw / 2 - shift, cy + rh / 2),
+                (cx - bw / 2 - shift, cy + rh / 2),
+            ]
+            c.create_polygon(pts, fill=fill_2d, outline=edge_2d, width=3)
+            c.create_line(pts[0][0], pts[0][1], pts[0][0], pts[3][1], fill=accent, dash=(5, 4), width=2)
+            c.create_text(cx - shift * 0.3, pts[3][1] + 22, text=f"b = {v['base']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+            c.create_text(pts[0][0] + 32, cy, text=f"h = {v['altura']:g}", fill=accent, font=("Segoe UI", 10, "bold"))
+            c.create_text(pts[3][0] - 26, cy - 6, text=f"a = {v['lado']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+
+        elif key in ("pentagono", "hexagono", "heptagono"):
+            n = {"pentagono": 5, "hexagono": 6, "heptagono": 7}[key]
+            r = min(w, h) * 0.30
+            start_angle = -math.pi / 2 if n % 2 == 1 else -math.pi / 2 + math.pi / n
+            pts = [
+                (cx + r * math.cos(start_angle + 2 * math.pi * i / n), cy + r * math.sin(start_angle + 2 * math.pi * i / n))
+                for i in range(n)
+            ]
+            c.create_polygon(pts, fill=fill_2d, outline=edge_2d, width=3)
+            # Apotema al punto medio del lado inferior
+            mid_idx = n // 2
+            p_a, p_b = pts[mid_idx], pts[(mid_idx + 1) % n]
+            mx, my = (p_a[0] + p_b[0]) / 2, (p_a[1] + p_b[1]) / 2
+            c.create_oval(cx - 3, cy - 3, cx + 3, cy + 3, fill=accent, outline=accent)
+            c.create_line(cx, cy, mx, my, fill=accent, dash=(5, 4), width=2)
+            ap = v["lado"] / (2 * math.tan(math.pi / n))
+            c.create_text(cx + 38, (cy + my) / 2, text=f"ap={ap:.2f}", fill=accent, font=("Segoe UI", 10, "bold"))
+            c.create_text((pts[0][0] + pts[1][0]) / 2 + 34, (pts[0][1] + pts[1][1]) / 2 - 12, text=f"l = {v['lado']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
 
         elif key in ("cubo", "prisma"):
             dx, dy = 55, -45

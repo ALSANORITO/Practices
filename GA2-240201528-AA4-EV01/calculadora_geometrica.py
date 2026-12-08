@@ -1,0 +1,385 @@
+import math
+from typing import Dict
+
+DIAGRAMS: Dict[str, str] = {
+    "cuadrado": r"""
+    +-------+
+    |       |  l
+    +-------+
+        l
+    """,
+    "rectangulo": r"""
+    +---------------+
+    |               |  h
+    +---------------+
+            b
+    """,
+    "triangulo": r"""
+        /\
+       / |\
+      / h| \  l2
+   l1/   |  \
+    /____|___\
+         b
+    """,
+    "circulo": r'''
+       .-""""-.
+     .'   |r  '.
+    /     o-----\
+    |           |
+    \           /
+     '.       .'
+       '-....-'
+    ''',
+    "rombo": r"""
+         /\
+        /  \  l
+       / d  \
+      <---+--->
+       \  D /
+        \  /
+         \/
+    """,
+    "trapecio": r"""
+        _______
+       /   b   \
+    l1/   |h    \l2
+     /____|______\
+          B
+    """,
+    "cubo": r"""
+        +------+
+       /      /|
+      +------+ | a
+      |      | +
+      |      |/
+      +------+
+          a
+    """,
+    "prisma": r"""
+         +------------+
+        /            /|
+       +------------+ | h
+       |            | +
+       |            |/  a
+       +------------+
+             l
+    """,
+    "cilindro": r"""
+        .-------.
+       /    r    \
+      |   +---+   |
+      |           | h
+      |           |
+      '-----------'
+    """,
+    "esfera": r'''
+         .-""""-.
+       .'  ___   '.
+      /  .'   '.   \
+     |  |    r--o   |
+      \  '.___.'   /
+       '.         .'
+         '-....-'
+    ''',
+    "cono": r"""
+          /\
+         / |\
+        / h| \
+       /   |r \
+      /____o___\
+      '._______.'
+    """,
+    "piramide": r"""
+           /\
+          /||\
+         / || \  h
+        /  ||  \
+       /___||___\ a
+      /____/____/
+           l
+    """,
+    "irregular": r"""
+      |         |      |         |
+      | ~~~~~~~ | Vf   | ~~~~~~~ |
+      |         |      |  .---.  |  V = Vf - Vi
+      | ~~~~~~~ | Vi   | (  *  ) |
+      |_________|      |__'---'__|
+      Inicial (Vi)      Sumergido (Vf)
+    """,
+}
+
+
+def show_diagram(key: str) -> None:
+    if key in DIAGRAMS:
+        print(DIAGRAMS[key])
+
+
+def prompt_positive_float(label: str) -> float:
+    while True:
+        try:
+            raw = input(f"Ingrese {label} (> 0): ").strip().replace(",", ".")
+            value = float(raw)
+            if value > 0:
+                return value
+            print("  [!] El valor debe ser mayor que 0.")
+        except ValueError:
+            print("  [!] Entrada numérica no válida.")
+
+
+def prompt_non_negative_float(label: str) -> float:
+    while True:
+        try:
+            raw = input(f"Ingrese {label} (>= 0): ").strip().replace(",", ".")
+            value = float(raw)
+            if value >= 0:
+                return value
+            print("  [!] El valor no puede ser negativo.")
+        except ValueError:
+            print("  [!] Entrada numérica no válida.")
+
+
+def calcular_cuadrado(lado: float) -> Dict[str, float]:
+    return {"perimetro": 4 * lado, "area": lado ** 2}
+
+
+def calcular_rectangulo(base: float, altura: float) -> Dict[str, float]:
+    return {"perimetro": 2 * (base + altura), "area": base * altura}
+
+
+def calcular_triangulo(base: float, altura: float, l1: float, l2: float) -> Dict[str, float]:
+    if not (base + l1 > l2 and base + l2 > l1 and l1 + l2 > base):
+        raise ValueError("Los lados ingresados no cumplen la desigualdad triangular.")
+    return {"perimetro": base + l1 + l2, "area": (base * altura) / 2}
+
+
+def calcular_circulo(radio: float) -> Dict[str, float]:
+    return {"perimetro": 2 * math.pi * radio, "area": math.pi * (radio ** 2)}
+
+
+def calcular_rombo(lado: float, d_mayor: float, d_menor: float) -> Dict[str, float]:
+    if d_menor > d_mayor:
+        raise ValueError("La diagonal mayor (D) debe ser mayor o igual que la diagonal menor (d).")
+    return {"perimetro": 4 * lado, "area": (d_mayor * d_menor) / 2}
+
+
+def calcular_trapecio(
+    b_mayor: float, b_menor: float, altura: float, l1: float, l2: float
+) -> Dict[str, float]:
+    if b_mayor <= b_menor:
+        raise ValueError("La base mayor (B) debe ser estrictamente mayor que la base menor (b).")
+    if l1 < altura or l2 < altura:
+        raise ValueError("Los lados laterales (l1, l2) no pueden ser menores que la altura (h).")
+    return {
+        "perimetro": b_mayor + b_menor + l1 + l2,
+        "area": ((b_mayor + b_menor) * altura) / 2,
+    }
+
+
+def calcular_cubo(arista: float) -> Dict[str, float]:
+    return {"volumen": arista ** 3, "area_superficial": 6 * (arista ** 2)}
+
+
+def calcular_prisma(largo: float, ancho: float, altura: float) -> Dict[str, float]:
+    return {
+        "volumen": largo * ancho * altura,
+        "area_superficial": 2 * (largo * ancho + largo * altura + ancho * altura),
+    }
+
+
+def calcular_cilindro(radio: float, altura: float) -> Dict[str, float]:
+    return {
+        "volumen": math.pi * (radio ** 2) * altura,
+        "area_superficial": 2 * math.pi * radio * (radio + altura),
+    }
+
+
+def calcular_esfera(radio: float) -> Dict[str, float]:
+    return {
+        "volumen": (4 / 3) * math.pi * (radio ** 3),
+        "area_superficial": 4 * math.pi * (radio ** 2),
+    }
+
+
+def calcular_cono(radio: float, altura: float) -> Dict[str, float]:
+    generatriz = math.hypot(radio, altura)
+    return {
+        "volumen": (math.pi * (radio ** 2) * altura) / 3,
+        "area_superficial": math.pi * radio * (radio + generatriz),
+    }
+
+
+def calcular_piramide(largo: float, ancho: float, altura: float) -> Dict[str, float]:
+    apotema_l = math.hypot(ancho / 2, altura)
+    apotema_a = math.hypot(largo / 2, altura)
+    area_base = largo * ancho
+    area_lateral = largo * apotema_l + ancho * apotema_a
+    return {
+        "volumen": (area_base * altura) / 3,
+        "area_superficial": area_base + area_lateral,
+    }
+
+
+def calcular_solido_irregular(v_inicial: float, v_final: float) -> float:
+    if v_final <= v_inicial:
+        raise ValueError("El volumen final (Vf) debe ser mayor que el inicial (Vi).")
+    return v_final - v_inicial
+
+
+def menu_figuras_planas() -> None:
+    print("\n--- Figuras Planas (Perímetro y Área) ---")
+    print("1. Cuadrado | 2. Rectángulo | 3. Triángulo | 4. Círculo | 5. Rombo | 6. Trapecio")
+    op = input("Seleccione una opción (1-6): ").strip()
+
+    if op == "1":
+        show_diagram("cuadrado")
+        lado = prompt_positive_float("lado (l)")
+        res = calcular_cuadrado(lado)
+        print(f"Fórmulas: P = 4 * l | A = l^2")
+        print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+    elif op == "2":
+        show_diagram("rectangulo")
+        base = prompt_positive_float("base (b)")
+        altura = prompt_positive_float("altura (h)")
+        res = calcular_rectangulo(base, altura)
+        print("Fórmulas: P = 2*(b + h) | A = b * h")
+        print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+    elif op == "3":
+        show_diagram("triangulo")
+        while True:
+            base = prompt_positive_float("base (b)")
+            altura = prompt_positive_float("altura (h)")
+            l1 = prompt_positive_float("lado 1 (l1)")
+            l2 = prompt_positive_float("lado 2 (l2)")
+            try:
+                res = calcular_triangulo(base, altura, l1, l2)
+                print("Fórmulas: P = b + l1 + l2 | A = (b * h) / 2")
+                print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
+    elif op == "4":
+        show_diagram("circulo")
+        radio = prompt_positive_float("radio (r)")
+        res = calcular_circulo(radio)
+        print("Fórmulas: P = 2 * pi * r | A = pi * r^2")
+        print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+    elif op == "5":
+        show_diagram("rombo")
+        while True:
+            lado = prompt_positive_float("lado (l)")
+            d_mayor = prompt_positive_float("diagonal mayor (D)")
+            d_menor = prompt_positive_float("diagonal menor (d)")
+            try:
+                res = calcular_rombo(lado, d_mayor, d_menor)
+                print("Fórmulas: P = 4 * l | A = (D * d) / 2")
+                print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
+    elif op == "6":
+        show_diagram("trapecio")
+        while True:
+            b_mayor = prompt_positive_float("base mayor (B)")
+            b_menor = prompt_positive_float("base menor (b)")
+            altura = prompt_positive_float("altura (h)")
+            l1 = prompt_positive_float("lado 1 (l1)")
+            l2 = prompt_positive_float("lado 2 (l2)")
+            try:
+                res = calcular_trapecio(b_mayor, b_menor, altura, l1, l2)
+                print("Fórmulas: P = B + b + l1 + l2 | A = ((B + b) * h) / 2")
+                print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
+    else:
+        print("  [!] Opción no válida.")
+
+
+def menu_solidos_regulares() -> None:
+    print("\n--- Sólidos Regulares (Volumen y Área Superficial) ---")
+    print("1. Cubo | 2. Prisma rectangular | 3. Cilindro | 4. Esfera | 5. Cono | 6. Pirámide")
+    op = input("Seleccione una opción (1-6): ").strip()
+
+    if op == "1":
+        show_diagram("cubo")
+        arista = prompt_positive_float("arista (a)")
+        res = calcular_cubo(arista)
+        print("Fórmulas: V = a^3 | As = 6 * a^2")
+        print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
+    elif op == "2":
+        show_diagram("prisma")
+        largo = prompt_positive_float("largo (l)")
+        ancho = prompt_positive_float("ancho (a)")
+        altura = prompt_positive_float("altura (h)")
+        res = calcular_prisma(largo, ancho, altura)
+        print("Fórmulas: V = l * a * h | As = 2*(l*a + l*h + a*h)")
+        print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
+    elif op == "3":
+        show_diagram("cilindro")
+        radio = prompt_positive_float("radio (r)")
+        altura = prompt_positive_float("altura (h)")
+        res = calcular_cilindro(radio, altura)
+        print("Fórmulas: V = pi * r^2 * h | As = 2 * pi * r * (r + h)")
+        print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
+    elif op == "4":
+        show_diagram("esfera")
+        radio = prompt_positive_float("radio (r)")
+        res = calcular_esfera(radio)
+        print("Fórmulas: V = (4/3) * pi * r^3 | As = 4 * pi * r^2")
+        print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
+    elif op == "5":
+        show_diagram("cono")
+        radio = prompt_positive_float("radio (r)")
+        altura = prompt_positive_float("altura (h)")
+        res = calcular_cono(radio, altura)
+        print("Fórmulas: V = (pi * r^2 * h) / 3 | As = pi * r * (r + g)")
+        print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
+    elif op == "6":
+        show_diagram("piramide")
+        largo = prompt_positive_float("largo de base (l)")
+        ancho = prompt_positive_float("ancho de base (a)")
+        altura = prompt_positive_float("altura (h)")
+        res = calcular_piramide(largo, ancho, altura)
+        print("Fórmulas: V = (l * a * h) / 3 | As = Ab + Al")
+        print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
+    else:
+        print("  [!] Opción no válida.")
+
+
+def menu_solido_irregular() -> None:
+    print("\n--- Sólido Irregular (Principio de Arquímedes - Desplazamiento) ---")
+    show_diagram("irregular")
+    print("Método: Sumergir el sólido en un fluido y medir el volumen desplazado (V = Vf - Vi).")
+    while True:
+        v_inicial = prompt_non_negative_float("volumen inicial (Vi)")
+        v_final = prompt_non_negative_float("volumen final (Vf)")
+        try:
+            vol = calcular_solido_irregular(v_inicial, v_final)
+            print(f"Fórmula: V = Vf - Vi = {v_final:.4f} - {v_inicial:.4f}")
+            print(f"Volumen del sólido irregular = {vol:.4f}")
+            break
+        except ValueError as err:
+            print(f"  [!] {err}")
+
+
+def main() -> None:
+    print("=== Calculadora Geométrica con Gráficas (GA2-240201528-AA4-EV01) ===")
+    while True:
+        print("\n1. Figuras planas | 2. Sólidos regulares | 3. Sólido irregular | 4. Salir")
+        op = input("Elija una opción (1-4): ").strip()
+        if op == "1":
+            menu_figuras_planas()
+        elif op == "2":
+            menu_solidos_regulares()
+        elif op == "3":
+            menu_solido_irregular()
+        elif op == "4":
+            print("Programa finalizado.")
+            break
+        else:
+            print("  [!] Seleccione entre 1 y 4.")
+
+
+if __name__ == "__main__":
+    main()

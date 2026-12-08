@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Geométrica — GA2-240201528-AA4-EV01</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --soft-blue: #eff6ff;
+      --green: #059669;
+      --soft-green: #ecfdf5;
+      --red: #dc2626;
+      --soft-red: #fef2f2;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 28px;
+      border-bottom: 4px solid var(--blue);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    header .subtitle {
+      font-size: 0.85rem;
+      color: #93c5fd;
+      margin-top: 2px;
+    }
+    .badge {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #bae6fd;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 22px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--slate);
+      padding: 9px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .shape-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .shape-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .shape-btn:hover { border-color: var(--blue); background: var(--soft-blue); }
+    .shape-btn.active {
+      border-color: var(--blue);
+      background: var(--soft-blue);
+      color: var(--blue-dark);
+      box-shadow: inset 0 0 0 1px var(--blue);
+    }
+    .section-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 12px 0 8px;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--slate);
+      flex: 1;
+    }
+    .field input {
+      width: 140px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.95rem;
+      background: #f8fafc;
+      color: var(--navy);
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #fff;
+    }
+    .primary-btn {
+      width: 100%;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .primary-btn:hover { background: var(--blue-dark); }
+    .error-box {
+      display: none;
+      margin-top: 12px;
+      background: var(--soft-red);
+      border: 1px solid #fecaca;
+      color: var(--red);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .metric {
+      background: var(--soft-blue);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .metric .label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--slate);
+    }
+    .metric .value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--blue-dark);
+      margin-top: 4px;
+    }
+    .metric .unit {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .canvas-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    svg#diagram {
+      width: 100%;
+      max-width: 660px;
+      height: 310px;
+      display: block;
+    }
+    .trace-box {
+      background: var(--navy);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+    .trace-box h3 {
+      margin: 0 0 6px;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 0.85rem;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .history-list {
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      max-height: 165px;
+      overflow-y: auto;
+    }
+    .history-list li {
+      font-size: 0.83rem;
+      padding: 7px 9px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .history-list li:last-child { border-bottom: none; }
+    .archimedes-note {
+      margin-top: 14px;
+      background: var(--soft-green);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Calculadora Geométrica Interactiva — Algoritmo de Áreas, Perímetros y Volúmenes</h1>
+      <div class="subtitle">Figuras Planas (2D) · Sólidos Regulares (3D) · Sólido Irregular (Principio de Arquímedes)</div>
+    </div>
+    <div class="badge">GA2-240201528-AA4-EV01 | SENA</div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="section-title">1. Categoría</div>
+      <div class="tabs" id="category-tabs">
+        <button class="tab-btn active" data-cat="planas">Figuras Planas</button>
+        <button class="tab-btn" data-cat="solidos">Sólidos Regulares</button>
+        <button class="tab-btn" data-cat="irregular">Sólido Irregular</button>
+      </div>
+
+      <div class="section-title">2. Figura / Método</div>
+      <div class="shape-grid" id="shape-buttons"></div>
+
+      <div class="section-title">3. Parámetros de Entrada</div>
+      <form id="calc-form">
+        <div id="fields-container"></div>
+        <button type="submit" class="primary-btn" id="submit-btn">Calcular y Graficar</button>
+      </form>
+      <div class="error-box" id="error-box"></div>
+
+      <div class="section-title" style="margin-top:18px;">Historial de Pruebas</div>
+      <ul class="history-list" id="history-list">
+        <li style="color:var(--muted);">Aún no hay cálculos adicionales.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 id="panel-title" style="margin:0; font-size:1.15rem;">Cuadrado</h2>
+        <span id="panel-cat" style="font-size:0.82rem; font-weight:700; color:var(--blue);">Figuras Planas</span>
+      </div>
+
+      <div class="results-grid" id="results-grid"></div>
+
+      <div class="canvas-box">
+        <svg id="diagram" viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div class="trace-box">
+        <h3>Fórmulas y Traza del Algoritmo</h3>
+        <div id="trace-content"></div>
+      </div>
+
+      <div class="archimedes-note" id="archimedes-note" style="display:none;">
+        <strong>Método para Sólido Irregular (Principio de Arquímedes):</strong>
+        Al sumergir completamente un sólido irregular e impermeable en un líquido contenido en una probeta graduada, el volumen del sólido equivale exactamente al volumen de líquido desplazado: <code>V = Vf - Vi</code> (donde <code>1 mL = 1 cm³</code>).
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FIGURAS_META = {{ figuras_meta | tojson }};
+    let currentCat = "planas";
+    let currentShape = "cuadrado";
+    const historyItems = [];
+
+    const catLabels = {
+      planas: "Figuras Planas (2D)",
+      solidos: "Sólidos Regulares (3D)",
+      irregular: "Sólido Irregular"
+    };
+
+    const tabs = document.querySelectorAll("#category-tabs .tab-btn");
+    const shapeButtonsEl = document.getElementById("shape-buttons");
+    const fieldsEl = document.getElementById("fields-container");
+    const formEl = document.getElementById("calc-form");
+    const errorBox = document.getElementById("error-box");
+    const resultsGrid = document.getElementById("results-grid");
+    const traceEl = document.getElementById("trace-content");
+    const svgEl = document.getElementById("diagram");
+    const panelTitle = document.getElementById("panel-title");
+    const panelCat = document.getElementById("panel-cat");
+    const historyList = document.getElementById("history-list");
+    const archNote = document.getElementById("archimedes-note");
+
+    tabs.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabs.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCat = btn.dataset.cat;
+        renderShapesForCategory();
+      });
+    });
+
+    function renderShapesForCategory() {
+      const keys = Object.keys(FIGURAS_META).filter(k => FIGURAS_META[k].categoria === currentCat);
+      if (!keys.includes(currentShape)) {
+        currentShape = keys[0];
+      }
+      shapeButtonsEl.innerHTML = "";
+      keys.forEach(key => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "shape-btn" + (key === currentShape ? " active" : "");
+        b.textContent = FIGURAS_META[key].nombre;
+        b.dataset.shape = key;
+        b.addEventListener("click", () => {
+          currentShape = key;
+          renderShapesForCategory();
+          renderFields();
+          runCalculation(false);
+        });
+        shapeButtonsEl.appendChild(b);
+      });
+      renderFields();
+      runCalculation(false);
+    }
+
+    function renderFields() {
+      const meta = FIGURAS_META[currentShape];
+      panelTitle.textContent = meta.nombre;
+      panelCat.textContent = catLabels[meta.categoria];
+      archNote.style.display = currentShape === "irregular" ? "block" : "none";
+      fieldsEl.innerHTML = "";
+      meta.campos.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "field";
+        const lbl = document.createElement("label");
+        lbl.setAttribute("for", `inp-${c.key}`);
+        lbl.textContent = c.label;
+        const inp = document.createElement("input");
+        inp.id = `inp-${c.key}`;
+        inp.name = c.key;
+        inp.type = "text";
+        inp.value = c.default;
+        div.appendChild(lbl);
+        div.appendChild(inp);
+        fieldsEl.appendChild(div);
+      });
+      errorBox.style.display = "none";
+    }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runCalculation(true);
+    });
+
+    async function runCalculation(addHistory) {
+      errorBox.style.display = "none";
+      const meta = FIGURAS_META[currentShape];
+      const params = {};
+      meta.campos.forEach(c => {
+        params[c.key] = document.getElementById(`inp-${c.key}`).value;
+      });
+
+      const resp = await fetch("/api/calcular", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ figura: currentShape, params })
+      });
+      const data = await resp.json();
+
+      if (!data.ok) {
+        errorBox.textContent = data.error;
+        errorBox.style.display = "block";
+        return;
+      }
+
+      resultsGrid.innerHTML = data.resultados.map(r => `
+        <div class="metric">
+          <div class="label">${r.etiqueta}</div>
+          <div class="value">${r.valor} <span class="unit">${r.unidad}</span></div>
+        </div>
+      `).join("");
+
+      traceEl.innerHTML = [
+        ...data.formulas.map(f => `<div>• ${f}</div>`),
+        "<hr style='border:0;border-top:1px solid #334155;margin:8px 0;'>",
+        ...data.pasos.map(p => `<div style="color:#86efac;">▶ ${p}</div>`)
+      ].join("");
+
+      drawDiagram(currentShape, data.valores);
+
+      if (addHistory) {
+        const summary = data.resultados.map(r => `${r.etiqueta.split(" ")[0]}: ${r.valor} ${r.unidad}`).join(" | ");
+        historyItems.unshift({ nombre: data.nombre, summary });
+        if (historyItems.length > 8) historyItems.pop();
+        historyList.innerHTML = historyItems.map(h => `
+          <li><strong>${h.nombre}</strong><span>${h.summary}</span></li>
+        `).join("");
+      }
+    }
+
+    function gridBackground() {
+      let g = `<defs>
+        <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+        </pattern>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L7,3 z" fill="#dc2626" />
+        </marker>
+      </defs>
+      <rect width="640" height="300" fill="url(#grid)" />`;
+      return g;
+    }
+
+    function txt(x, y, text, color="#0f172a", anchor="middle", size=14) {
+      return `<text x="${x}" y="${y}" fill="${color}" font-family="Segoe UI, sans-serif" font-size="${size}" font-weight="700" text-anchor="${anchor}">${text}</text>`;
+    }
+
+    function drawDiagram(shape, v) {
+      const cx = 320, cy = 148;
+      let body = "";
+
+      if (shape === "cuadrado") {
+        const s = 150;
+        body = `<rect x="${cx-s/2}" y="${cy-s/2}" width="${s}" height="${s}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + txt(cx, cy + s/2 + 24, `l = ${v.lado}`)
+          + txt(cx + s/2 + 34, cy + 5, `l = ${v.lado}`);
+      } else if (shape === "rectangulo") {
+        const ratio = Math.max(0.4, Math.min(2.4, v.base / v.altura));
+        const rw = Math.min(260, 140 * ratio), rh = rw / ratio;
+        body = `<rect x="${cx-rw/2}" y="${cy-rh/2}" width="${rw}" height="${rh}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + txt(cx, cy + rh/2 + 24, `b = ${v.base}`)
+          + txt(cx + rw/2 + 38, cy + 5, `h = ${v.altura}`);
+      } else if (shape === "triangulo") {
+        const x1 = cx - 105, y1 = cy + 70, x2 = cx + 105, y2 = cy + 70, x3 = cx - 15, y3 = cy - 75;
+        body = `<polygon points="${x1},${y1} ${x2},${y2} ${x3},${y3}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${x3}" y1="${y3}" x2="${x3}" y2="${y1}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(cx, y1 + 24, `b = ${v.base}`)
+          + txt(x3 + 34, cy + 6, `h = ${v.altura}`, "#dc2626")
+          + txt((x1+x3)/2 - 36, cy - 6, `l1 = ${v.l1}`)
+          + txt((x2+x3)/2 + 38, cy - 6, `l2 = ${v.l2}`);
+      } else if (shape === "circulo") {
+        const r = 85;
+        body = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrow)"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="4" fill="#dc2626"/>`
+          + txt(cx + r/2, cy - 12, `r = ${v.radio}`, "#dc2626");
+      } else if (shape === "rombo") {
+        const dw = 180, dh = dw * Math.max(0.45, Math.min(1.25, v.d_menor / v.d_mayor));
+        body = `<polygon points="${cx},${cy-dh/2} ${cx+dw/2},${cy} ${cx},${cy+dh/2} ${cx-dw/2},${cy}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${cx-dw/2}" y1="${cy}" x2="${cx+dw/2}" y2="${cy}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + `<line x1="${cx}" y1="${cy-dh/2}" x2="${cx}" y2="${cy+dh/2}" stroke="#059669" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(cx + dw*0.26, cy - 10, `D = ${v.d_mayor}`, "#dc2626")
+          + txt(cx + 36, cy + dh*0.25, `d = ${v.d_menor}`, "#059669")
+          + txt(cx - dw*0.36, cy - dh*0.32, `l = ${v.lado}`);
+      } else if (shape === "trapecio") {
+        const bw = 220, tw = bw * Math.max(0.32, Math.min(0.85, v.b_menor / v.b_mayor)), th = 120;
+        const p1 = `${cx-tw/2},${cy-th/2}`, p2 = `${cx+tw/2},${cy-th/2}`, p3 = `${cx+bw/2},${cy+th/2}`, p4 = `${cx-bw/2},${cy+th/2}`;
+        body = `<polygon points="${p1} ${p2} ${p3} ${p4}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${cx-tw/2}" y1="${cy-th/2}" x2="${cx-tw/2}" y2="${cy+th/2}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(cx, cy - th/2 - 12, `b = ${v.b_menor}`)
+          + txt(cx, cy + th/2 + 24, `B = ${v.b_mayor}`)
+          + txt(cx - tw/2 + 34, cy + 4, `h = ${v.altura}`, "#dc2626");
+      } else if (shape === "cubo" || shape === "prisma") {
+        const rw = shape === "cubo" ? 120 : 155, rh = shape === "cubo" ? 120 : 95;
+        const dx = 48, dy = -38;
+        const x0 = cx - rw/2 - 18, y0 = cy - rh/2 + 18, x1 = x0 + rw, y1 = y0 + rh;
+        const lx = shape === "cubo" ? `a=${v.arista}` : `l=${v.largo}`;
+        const ly = shape === "cubo" ? `a=${v.arista}` : `a=${v.ancho}`;
+        const lz = shape === "cubo" ? `a=${v.arista}` : `h=${v.altura}`;
+        body = `<polygon points="${x0},${y0} ${x0+dx},${y0+dy} ${x1+dx},${y0+dy} ${x1},${y0}" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/>`
+          + `<polygon points="${x1},${y0} ${x1+dx},${y0+dy} ${x1+dx},${y1+dy} ${x1},${y1}" fill="#60a5fa" stroke="#1e40af" stroke-width="2"/>`
+          + `<rect x="${x0}" y="${y0}" width="${rw}" height="${rh}" fill="#bfdbfe" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${x0}" y1="${y1}" x2="${x0+dx}" y2="${y1+dy}" stroke="#1e40af" stroke-dasharray="4,4"/>`
+          + `<line x1="${x0+dx}" y1="${y0+dy}" x2="${x0+dx}" y2="${y1+dy}" stroke="#1e40af" stroke-dasharray="4,4"/>`
+          + `<line x1="${x0+dx}" y1="${y1+dy}" x2="${x1+dx}" y2="${y1+dy}" stroke="#1e40af" stroke-dasharray="4,4"/>`
+          + txt((x0+x1)/2, y1 + 22, lx)
+          + txt(x1 + dx/2 + 30, y1 + dy/2 + 14, ly)
+          + txt(x1 + dx + 34, (y0+y1)/2 + dy, lz, "#dc2626");
+      } else if (shape === "cilindro") {
+        const rx = 72, ry = 22, ch = 135, ty = cy - ch/2, by = cy + ch/2;
+        body = `<rect x="${cx-rx}" y="${ty}" width="${rx*2}" height="${ch}" fill="#bfdbfe"/>`
+          + `<ellipse cx="${cx}" cy="${by}" rx="${rx}" ry="${ry}" fill="#93c5fd" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${cx-rx}" y1="${ty}" x2="${cx-rx}" y2="${by}" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${cx+rx}" y1="${ty}" x2="${cx+rx}" y2="${by}" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<ellipse cx="${cx}" cy="${ty}" rx="${rx}" ry="${ry}" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${cx}" y1="${ty}" x2="${cx+rx}" y2="${ty}" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow)"/>`
+          + txt(cx + rx/2, ty - 14, `r = ${v.radio}`, "#dc2626")
+          + txt(cx + rx + 36, cy + 5, `h = ${v.altura}`);
+      } else if (shape === "esfera") {
+        const r = 86;
+        body = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#bfdbfe" stroke="#1e40af" stroke-width="3"/>`
+          + `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r*0.32}" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6,4"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrow)"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="4" fill="#dc2626"/>`
+          + txt(cx + r/2, cy - 14, `r = ${v.radio}`, "#dc2626");
+      } else if (shape === "cono") {
+        const rx = 74, ry = 22, ay = cy - 78, by = cy + 68;
+        body = `<polygon points="${cx},${ay} ${cx-rx},${by} ${cx+rx},${by}" fill="#bfdbfe"/>`
+          + `<ellipse cx="${cx}" cy="${by}" rx="${rx}" ry="${ry}" fill="#93c5fd" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${cx}" y1="${ay}" x2="${cx-rx}" y2="${by}" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${cx}" y1="${ay}" x2="${cx+rx}" y2="${by}" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${cx}" y1="${ay}" x2="${cx}" y2="${by}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + `<line x1="${cx}" y1="${by}" x2="${cx+rx}" y2="${by}" stroke="#059669" stroke-width="2.5"/>`
+          + txt(cx + 34, cy - 4, `h = ${v.altura}`, "#dc2626")
+          + txt(cx + rx/2, by + ry + 20, `r = ${v.radio}`, "#059669");
+      } else if (shape === "piramide") {
+        const bw = 135, dx = 45, dy = -26;
+        const p1 = [cx - bw/2 - 15, cy + 65], p2 = [cx + bw/2 - 15, cy + 65];
+        const p3 = [p2[0] + dx, p2[1] + dy], p4 = [p1[0] + dx, p1[1] + dy];
+        const apex = [(p1[0] + p3[0])/2, cy - 88], baseC = [(p1[0] + p3[0])/2, (p1[1] + p3[1])/2];
+        body = `<polygon points="${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${apex[0]},${apex[1]}" fill="#bfdbfe" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<polygon points="${p2[0]},${p2[1]} ${p3[0]},${p3[1]} ${apex[0]},${apex[1]}" fill="#93c5fd" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p4[0]}" y2="${p4[1]}" stroke="#1e40af" stroke-dasharray="4,4"/>`
+          + `<line x1="${p4[0]}" y1="${p4[1]}" x2="${p3[0]}" y2="${p3[1]}" stroke="#1e40af" stroke-dasharray="4,4"/>`
+          + `<line x1="${p4[0]}" y1="${p4[1]}" x2="${apex[0]}" y2="${apex[1]}" stroke="#1e40af" stroke-dasharray="4,4"/>`
+          + `<line x1="${apex[0]}" y1="${apex[1]}" x2="${baseC[0]}" y2="${baseC[1]}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>`
+          + txt(baseC[0] + 34, (apex[1]+baseC[1])/2, `h = ${v.altura}`, "#dc2626")
+          + txt((p1[0]+p2[0])/2, p1[1] + 22, `l = ${v.largo}`)
+          + txt((p2[0]+p3[0])/2 + 30, (p2[1]+p3[1])/2 + 12, `a = ${v.ancho}`);
+      } else if (shape === "irregular") {
+        const maxV = Math.max(v.vf * 1.2, 10);
+        const th = 180, tw = 96, topY = 66, botY = topY + th;
+        const h1 = (v.vi / maxV) * (th - 16), h2 = (v.vf / maxV) * (th - 16);
+        const xL = 160, xR = 384;
+        body = txt(320, 34, `Desplazamiento: V = ${v.vf} - ${v.vi} = ${(v.vf - v.vi).toFixed(2)} cm³`, "#059669", "middle", 15)
+          + `<rect x="${xL}" y="${botY - h1}" width="${tw}" height="${h1}" fill="#7dd3fc"/>`
+          + `<polyline points="${xL},${topY} ${xL},${botY} ${xL+tw},${botY} ${xL+tw},${topY}" fill="none" stroke="#0f172a" stroke-width="3"/>`
+          + txt(xL + tw/2, botY + 24, `1. Inicial: Vi = ${v.vi} mL`)
+          + `<path d="M285,155 L345,155" stroke="#2563eb" stroke-width="4" marker-end="url(#arrow)"/>`
+          + `<rect x="${xR}" y="${botY - h2}" width="${tw}" height="${h2}" fill="#7dd3fc"/>`
+          + `<ellipse cx="${xR + tw/2}" cy="${botY - 26}" rx="26" ry="20" fill="#475569" stroke="#0f172a" stroke-width="2"/>`
+          + `<polyline points="${xR},${topY} ${xR},${botY} ${xR+tw},${botY} ${xR+tw},${topY}" fill="none" stroke="#0f172a" stroke-width="3"/>`
+          + txt(xR + tw/2, botY + 24, `2. Sumergido: Vf = ${v.vf} mL`);
+      }
+
+      svgEl.innerHTML = gridBackground() + body;
+    }
+
+    renderShapesForCategory();
+  </script>
+</body>
+</html>

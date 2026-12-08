@@ -7,16 +7,24 @@ from calculadora_geometrica import (
     calcular_cilindro,
     calcular_circulo,
     calcular_cono,
+    calcular_corazon,
     calcular_cuadrado,
     calcular_cubo,
     calcular_esfera,
+    calcular_estrella,
+    calcular_ovalo,
     calcular_piramide,
+    calcular_piramide_irregular,
     calcular_poliedro_regular,
+    calcular_poliedro_irregular,
     calcular_poligono_regular,
     calcular_prisma,
+    calcular_prisma_irregular,
     calcular_rectangulo,
     calcular_rombo,
     calcular_romboide,
+    calcular_semicirculo,
+    calcular_solido_compuesto,
     calcular_solido_irregular,
     calcular_trapecio,
     calcular_triangulo,
@@ -103,6 +111,36 @@ FIGURAS_CONFIG: Dict[str, Dict] = {
         "campos": [("lado", "Lado (l)", "6")],
         "formulas": "Perímetro: P = 7 · l\nApotema: ap = l / (2·tan(π/7))\nÁrea: A = (P · ap) / 2",
     },
+    "Semicírculo": {
+        "categoria": "Figuras Planas",
+        "key": "semicirculo",
+        "campos": [("radio", "Radio (r)", "5")],
+        "formulas": "Perímetro: P = r · (π + 2)\nÁrea: A = (π · r²) / 2",
+    },
+    "Óvalo (Elipse)": {
+        "categoria": "Figuras Planas",
+        "key": "ovalo",
+        "campos": [("a", "Semieje mayor (a)", "7"), ("b", "Semieje menor (b)", "4")],
+        "formulas": "Perímetro: P ≈ Ramanujan(a, b)\nÁrea: A = π · a · b",
+    },
+    "Corazón": {
+        "categoria": "Figuras Planas",
+        "key": "corazon",
+        "campos": [("radio", "Radio de lóbulo (r)", "4")],
+        "formulas": "Modelo: 2 semicírculos + cuadrado rotado (lado 2r)\nPerímetro: P = 2·r·(π + 2)\nÁrea: A = r²·(π + 4)",
+    },
+    "Estrella de 5 puntas": {
+        "categoria": "Figuras Planas",
+        "key": "estrella5",
+        "campos": [("r_ext", "Radio exterior (R)", "10"), ("r_int", "Radio interior (r)", "4")],
+        "formulas": "Perímetro: P = 10 · √(R² + r² - 2Rr·cos(π/5))\nÁrea: A = 5 · R · r · sen(π/5)",
+    },
+    "Estrella de 6 puntas": {
+        "categoria": "Figuras Planas",
+        "key": "estrella6",
+        "campos": [("r_ext", "Radio exterior (R)", "10"), ("r_int", "Radio interior (r)", "5")],
+        "formulas": "Perímetro: P = 12 · √(R² + r² - 2Rr·cos(π/6))\nÁrea: A = 6 · R · r · sen(π/6) = 3·R·r",
+    },
     "Cubo": {
         "categoria": "Sólidos Regulares",
         "key": "cubo",
@@ -179,6 +217,39 @@ FIGURAS_CONFIG: Dict[str, Dict] = {
             ("vf", "Volumen final Vf (mL / cm³)", "145"),
         ],
         "formulas": "Principio de Arquímedes (Desplazamiento de agua):\nV_sólido = Vf - Vi",
+    },
+    "Prisma Irregular": {
+        "categoria": "Sólido Irregular",
+        "key": "prisma_irregular",
+        "campos": [("ab", "Área base irregular (Ab)", "24"), ("h", "Altura (h)", "8")],
+        "formulas": "Volumen: V = Ab · h",
+    },
+    "Pirámide Irregular": {
+        "categoria": "Sólido Irregular",
+        "key": "piramide_irregular",
+        "campos": [("ab", "Área base irregular (Ab)", "24"), ("h", "Altura (h)", "9")],
+        "formulas": "Volumen: V = (Ab · h) / 3",
+    },
+    "Sólido Compuesto": {
+        "categoria": "Sólido Irregular",
+        "key": "solido_compuesto",
+        "campos": [
+            ("v1", "Volumen componente 1 (V1)", "120"),
+            ("v2", "Volumen componente 2 (V2)", "45"),
+            ("v_hueco", "Volumen huecos/recortes (Vh)", "15"),
+        ],
+        "formulas": "Descomposición aditiva/sustractiva:\nV_total = V1 + V2 - Vh",
+    },
+    "Poliedro Irregular": {
+        "categoria": "Sólido Irregular",
+        "key": "poliedro_irregular",
+        "campos": [
+            ("a1", "Área sección inferior (A1)", "30"),
+            ("am", "Área sección media (Am)", "20"),
+            ("a2", "Área sección superior (A2)", "12"),
+            ("h", "Altura total (h)", "6"),
+        ],
+        "formulas": "Fórmula del Prismatoide (secciones):\nV = (h / 6) · (A1 + 4·Am + A2)",
     },
 }
 
@@ -365,14 +436,14 @@ class CalculadoraGeometricaApp(tk.Tk):
     def _parse_inputs(self, fig_name: str) -> Dict[str, float]:
         cfg = FIGURAS_CONFIG[fig_name]
         values: Dict[str, float] = {}
-        allow_zero = fig_name == "Sólido Irregular (Arquímedes)"
+        non_negative_keys = {"vi", "vf", "v2", "v_hueco", "a1", "a2"}
         for field_key, label_text, _ in cfg["campos"]:
             raw = self.entries[field_key].get().strip().replace(",", ".")
             try:
                 val = float(raw)
             except ValueError as exc:
                 raise ValueError(f"'{label_text}' debe ser un número válido.") from exc
-            if allow_zero:
+            if field_key in non_negative_keys:
                 if val < 0:
                     raise ValueError(f"'{label_text}' no puede ser negativo.")
             elif val <= 0:
@@ -435,6 +506,19 @@ class CalculadoraGeometricaApp(tk.Tk):
                 f"Apotema   = {r['apotema']:.4f} u",
                 f"Área      = {r['area']:.4f} u²",
             ]
+        if key == "semicirculo":
+            r = calcular_semicirculo(v["radio"])
+            return [f"Perímetro = {r['perimetro']:.4f} u", f"Área      = {r['area']:.4f} u²"]
+        if key == "ovalo":
+            r = calcular_ovalo(v["a"], v["b"])
+            return [f"Perímetro ≈ {r['perimetro']:.4f} u", f"Área      = {r['area']:.4f} u²"]
+        if key == "corazon":
+            r = calcular_corazon(v["radio"])
+            return [f"Perímetro = {r['perimetro']:.4f} u", f"Área      = {r['area']:.4f} u²"]
+        if key in ("estrella5", "estrella6"):
+            n_p = 5 if key == "estrella5" else 6
+            r = calcular_estrella(n_p, v["r_ext"], v["r_int"])
+            return [f"Perímetro = {r['perimetro']:.4f} u", f"Área      = {r['area']:.4f} u²"]
         if key == "cubo":
             r = calcular_cubo(v["arista"])
             return [f"Volumen          = {r['volumen']:.4f} u³", f"Área superficial = {r['area_superficial']:.4f} u²"]
@@ -456,6 +540,18 @@ class CalculadoraGeometricaApp(tk.Tk):
         if key in ("tetraedro", "octaedro", "dodecaedro", "icosaedro"):
             r = calcular_poliedro_regular(key, v["arista"])
             return [f"Volumen          = {r['volumen']:.4f} u³", f"Área superficial = {r['area_superficial']:.4f} u²"]
+        if key == "prisma_irregular":
+            vol = calcular_prisma_irregular(v["ab"], v["h"])
+            return [f"Volumen = {v['ab']:g} × {v['h']:g} = {vol:.4f} u³"]
+        if key == "piramide_irregular":
+            vol = calcular_piramide_irregular(v["ab"], v["h"])
+            return [f"Volumen = ({v['ab']:g} × {v['h']:g}) / 3 = {vol:.4f} u³"]
+        if key == "solido_compuesto":
+            vol = calcular_solido_compuesto(v["v1"], v["v2"], v["v_hueco"])
+            return [f"Volumen neto = {v['v1']:g} + {v['v2']:g} - {v['v_hueco']:g} = {vol:.4f} u³"]
+        if key == "poliedro_irregular":
+            vol = calcular_poliedro_irregular(v["a1"], v["am"], v["a2"], v["h"])
+            return [f"Volumen (Prismatoide) = {vol:.4f} u³"]
         vol = calcular_solido_irregular(v["vi"], v["vf"])
         return [
             f"V = {v['vf']:.2f} - {v['vi']:.2f} = {vol:.4f} cm³",
@@ -700,6 +796,101 @@ class CalculadoraGeometricaApp(tk.Tk):
                 fill="#0F172A",
                 font=("Segoe UI", 12, "bold"),
             )
+
+        elif key == "semicirculo":
+            r = min(w, h) * 0.28
+            c.create_arc(cx - r, cy + 20 - r, cx + r, cy + 20 + r, start=0, extent=180, fill=fill_2d, outline=edge_2d, width=3)
+            c.create_line(cx, cy + 20, cx + r, cy + 20, fill=accent, width=2.5, arrow="last")
+            c.create_text(cx + r / 2, cy + 4, text=f"r = {v['radio']:g}", fill=accent, font=("Segoe UI", 11, "bold"))
+            c.create_text(cx, cy + 42, text=f"d = {2 * v['radio']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+
+        elif key == "ovalo":
+            rx = min(w, h) * 0.34
+            ry = rx * max(0.32, min(0.95, v["b"] / v["a"]))
+            c.create_oval(cx - rx, cy - ry, cx + rx, cy + ry, fill=fill_2d, outline=edge_2d, width=3)
+            c.create_line(cx, cy, cx + rx, cy, fill=accent, width=2, arrow="last")
+            c.create_line(cx, cy, cx, cy - ry, fill="#059669", width=2, arrow="last")
+            c.create_text(cx + rx / 2, cy + 16, text=f"a = {v['a']:g}", fill=accent, font=("Segoe UI", 10, "bold"))
+            c.create_text(cx - 28, cy - ry / 2, text=f"b = {v['b']:g}", fill="#059669", font=("Segoe UI", 10, "bold"))
+
+        elif key == "corazon":
+            px = min(w, h) * 0.13
+            d = px * math.sqrt(2)
+            y0 = cy - d * 0.85
+            p_left = (cx - d, y0 + d)
+            p_notch = (cx, y0)
+            p_right = (cx + d, y0 + d)
+            p_bot = (cx, y0 + 2 * d)
+            # Dos semicírculos superiores + cuadrado rotado
+            c1 = (cx - d / 2, y0 + d / 2)
+            c2 = (cx + d / 2, y0 + d / 2)
+            c.create_oval(c1[0] - px, c1[1] - px, c1[0] + px, c1[1] + px, fill="#FECDD3", outline="#BE123C", width=2.5)
+            c.create_oval(c2[0] - px, c2[1] - px, c2[0] + px, c2[1] + px, fill="#FECDD3", outline="#BE123C", width=2.5)
+            c.create_polygon([p_left, p_notch, p_right, p_bot], fill="#FECDD3", outline="")
+            c.create_line(p_left[0], p_left[1], p_bot[0], p_bot[1], p_right[0], p_right[1], fill="#BE123C", width=2.5)
+            c.create_line(p_left[0], p_left[1], p_notch[0], p_notch[1], p_right[0], p_right[1], fill="#9F1239", dash=(4, 4), width=1.5)
+            c.create_line(c2[0], c2[1], c2[0] + px, c2[1], fill="#0F172A", width=2, arrow="last")
+            c.create_text(c2[0] + px / 2, c2[1] - 14, text=f"r = {v['radio']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+
+        elif key in ("estrella5", "estrella6"):
+            n_p = 5 if key == "estrella5" else 6
+            r_out = min(w, h) * 0.32
+            r_in = r_out * max(0.18, min(0.88, v["r_int"] / v["r_ext"]))
+            pts = []
+            for i in range(2 * n_p):
+                rad = r_out if i % 2 == 0 else r_in
+                ang = -math.pi / 2 + i * math.pi / n_p
+                pts.append((cx + rad * math.cos(ang), cy + rad * math.sin(ang)))
+            c.create_polygon(pts, fill="#FDE68A", outline="#B45309", width=2.5)
+            c.create_line(cx, cy, pts[0][0], pts[0][1], fill=accent, dash=(4, 4), width=2)
+            c.create_line(cx, cy, pts[1][0], pts[1][1], fill="#059669", dash=(4, 4), width=2)
+            c.create_text(cx - 32, cy - r_out * 0.55, text=f"R = {v['r_ext']:g}", fill=accent, font=("Segoe UI", 10, "bold"))
+            c.create_text(cx + 38, cy - r_in * 0.35, text=f"r = {v['r_int']:g}", fill="#059669", font=("Segoe UI", 10, "bold"))
+
+        elif key == "prisma_irregular":
+            top_pts = [(cx - 75, cy - 55), (cx - 10, cy - 80), (cx + 75, cy - 60), (cx + 55, cy - 22), (cx - 45, cy - 18)]
+            bot_pts = [(x, y + 115) for x, y in top_pts]
+            c.create_polygon(bot_pts, fill="#93C5FD", outline="#1E40AF", width=2)
+            for idx in range(len(top_pts)):
+                nx = (idx + 1) % len(top_pts)
+                c.create_polygon([top_pts[idx], top_pts[nx], bot_pts[nx], bot_pts[idx]], fill="#BFDBFE", outline="#1E40AF", width=1.8)
+            c.create_polygon(top_pts, fill="#DBEAFE", outline="#1E40AF", width=2.5)
+            c.create_text(cx, cy - 48, text=f"Ab = {v['ab']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+            c.create_text(cx + 108, cy + 5, text=f"h = {v['h']:g}", fill=accent, font=("Segoe UI", 10, "bold"))
+
+        elif key == "piramide_irregular":
+            base_pts = [(cx - 85, cy + 68), (cx - 25, cy + 92), (cx + 85, cy + 70), (cx + 52, cy + 25), (cx - 45, cy + 22)]
+            apex = (cx + 5, cy - 95)
+            c.create_polygon(base_pts, fill="#93C5FD", outline="#1E40AF", width=2)
+            for idx in range(len(base_pts)):
+                nx = (idx + 1) % len(base_pts)
+                c.create_polygon([base_pts[idx], base_pts[nx], apex], fill="#BFDBFE", outline="#1E40AF", width=1.8)
+            c.create_line(apex[0], apex[1], cx, cy + 56, fill=accent, dash=(5, 4), width=2)
+            c.create_text(cx + 36, cy - 12, text=f"h = {v['h']:g}", fill=accent, font=("Segoe UI", 10, "bold"))
+            c.create_text(cx, cy + 112, text=f"Ab = {v['ab']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+
+        elif key == "solido_compuesto":
+            # Bloque principal V1 + cuerpo superior V2 - hueco Vh
+            c.create_rectangle(cx - 105, cy - 10, cx + 105, cy + 80, fill="#BFDBFE", outline="#1E40AF", width=2.5)
+            c.create_rectangle(cx - 55, cy - 82, cx + 55, cy - 10, fill="#93C5FD", outline="#1E40AF", width=2.5)
+            c.create_oval(cx - 28, cy + 12, cx + 28, cy + 60, fill="#F8FAFC", outline=accent, dash=(4, 3), width=2)
+            c.create_text(cx, cy - 46, text=f"+ V2 = {v['v2']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+            c.create_text(cx - 65, cy + 36, text=f"V1 = {v['v1']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+            c.create_text(cx, cy + 36, text=f"-Vh={v['v_hueco']:g}", fill=accent, font=("Segoe UI", 9, "bold"))
+
+        elif key == "poliedro_irregular":
+            p_inf = [(cx - 95, cy + 75), (cx + 85, cy + 82), (cx + 105, cy + 45), (cx - 65, cy + 38)]
+            p_med = [(cx - 72, cy + 4), (cx + 68, cy + 8), (cx + 80, cy - 18), (cx - 50, cy - 22)]
+            p_sup = [(cx - 48, cy - 68), (cx + 42, cy - 62), (cx + 55, cy - 85), (cx - 32, cy - 88)]
+            for idx in range(4):
+                nx = (idx + 1) % 4
+                c.create_polygon([p_inf[idx], p_inf[nx], p_sup[nx], p_sup[idx]], fill="#BFDBFE", outline="#1E40AF", width=1.8)
+            c.create_polygon(p_sup, fill="#DBEAFE", outline="#1E40AF", width=2)
+            c.create_polygon(p_med, fill="", outline="#059669", dash=(5, 4), width=2)
+            c.create_text(cx + 128, cy - 72, text=f"A2={v['a2']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+            c.create_text(cx + 128, cy - 6, text=f"Am={v['am']:g}", fill="#059669", font=("Segoe UI", 10, "bold"))
+            c.create_text(cx + 128, cy + 62, text=f"A1={v['a1']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
+            c.create_text(cx - 120, cy, text=f"h={v['h']:g}", fill=accent, font=("Segoe UI", 10, "bold"))
 
     def _draw_platonic_3d(
         self, c: tk.Canvas, key: str, cx: float, cy: float, radius: float, arista: float

@@ -171,6 +171,75 @@ DIAGRAMS: Dict[str, str] = {
       |_________|      |__'---'__|
       Inicial (Vi)      Sumergido (Vf)
     """,
+    "semicirculo": r'''
+          .-""""-.
+        .'    |r  '.
+       /      |     \
+      +-------o------+
+             2r
+    ''',
+    "ovalo": r"""
+         .----------.
+       .'     |b     '.
+      (       o--------)
+       '.     a      .'
+         '----------'
+    """,
+    "corazon": r"""
+        .---.   .---.
+       /  r  \ /     \
+      (       v       )
+       \             /
+        '.         .'
+          '.     .'
+            '. .'
+              v
+    """,
+    "estrella5": r"""
+             /\
+        ____/  \____
+        \   R  r   /
+         \  o     /
+         /   /\   \
+        /___/  \___\
+    """,
+    "estrella6": r"""
+             /\
+         ___/  \___
+         \  R   r /
+         /__o_____\
+         /  \  /  \
+        /____\/____\
+    """,
+    "prisma_irregular": r"""
+          .-----.
+         /  Ab   \
+        |'._____.'|
+        |         | h
+        |  .---.  |
+         \_______/
+    """,
+    "piramide_irregular": r"""
+             /\
+            /||\
+           / || \  h
+          /  ||  \
+         /  .||.  \
+        '---Ab----'
+    """,
+    "solido_compuesto": r"""
+           .---.
+          |  V2 |
+        +-+-----+-+
+        |  V1 - Vh|
+        +---------+
+    """,
+    "poliedro_irregular": r"""
+          .-----.  A2
+         /       \
+        |   Am    | h
+         \_______/ A1
+    """,
 }
 
 
@@ -253,6 +322,39 @@ def calcular_poligono_regular(n: int, lado: float) -> Dict[str, float]:
     return {"perimetro": perimetro, "apotema": apotema, "area": area}
 
 
+def calcular_semicirculo(radio: float) -> Dict[str, float]:
+    return {
+        "perimetro": radio * (math.pi + 2),
+        "area": (math.pi * (radio ** 2)) / 2,
+    }
+
+
+def calcular_ovalo(a: float, b: float) -> Dict[str, float]:
+    if b > a:
+        raise ValueError("El semieje mayor (a) debe ser mayor o igual que el semieje menor (b).")
+    h = ((a - b) ** 2) / ((a + b) ** 2)
+    perimetro = math.pi * (a + b) * (1 + (3 * h) / (10 + math.sqrt(4 - 3 * h)))
+    return {"perimetro": perimetro, "area": math.pi * a * b}
+
+
+def calcular_corazon(radio: float) -> Dict[str, float]:
+    return {
+        "perimetro": 2 * radio * (math.pi + 2),
+        "area": (radio ** 2) * (math.pi + 4),
+    }
+
+
+def calcular_estrella(n_puntas: int, r_ext: float, r_int: float) -> Dict[str, float]:
+    if r_int >= r_ext:
+        raise ValueError("El radio exterior (R) debe ser estrictamente mayor que el interior (r).")
+    ang = math.pi / n_puntas
+    lado = math.sqrt((r_ext ** 2) + (r_int ** 2) - 2 * r_ext * r_int * math.cos(ang))
+    return {
+        "perimetro": 2 * n_puntas * lado,
+        "area": n_puntas * r_ext * r_int * math.sin(ang),
+    }
+
+
 def calcular_cubo(arista: float) -> Dict[str, float]:
     return {"volumen": arista ** 3, "area_superficial": 6 * (arista ** 2)}
 
@@ -317,13 +419,35 @@ def calcular_solido_irregular(v_inicial: float, v_final: float) -> float:
     return v_final - v_inicial
 
 
+def calcular_prisma_irregular(area_base: float, altura: float) -> float:
+    return area_base * altura
+
+
+def calcular_piramide_irregular(area_base: float, altura: float) -> float:
+    return (area_base * altura) / 3
+
+
+def calcular_solido_compuesto(v1: float, v2: float, v_hueco: float) -> float:
+    total = v1 + v2 - v_hueco
+    if total <= 0:
+        raise ValueError("El volumen neto (V1 + V2 - V_hueco) debe ser mayor que 0.")
+    return total
+
+
+def calcular_poliedro_irregular(
+    area_inf: float, area_med: float, area_sup: float, altura: float
+) -> float:
+    return (altura / 6) * (area_inf + 4 * area_med + area_sup)
+
+
 def menu_figuras_planas() -> None:
     print("\n--- Figuras Planas (Perímetro y Área) ---")
     print(
         "1. Cuadrado | 2. Rectángulo | 3. Triángulo | 4. Círculo | 5. Rombo\n"
-        "6. Trapecio | 7. Romboide | 8. Pentágono | 9. Hexágono | 10. Heptágono"
+        "6. Trapecio | 7. Romboide | 8. Pentágono | 9. Hexágono | 10. Heptágono\n"
+        "11. Semicírculo | 12. Óvalo | 13. Corazón | 14. Estrella 5 puntas | 15. Estrella 6 puntas"
     )
-    op = input("Seleccione una opción (1-10): ").strip()
+    op = input("Seleccione una opción (1-15): ").strip()
 
     if op == "1":
         show_diagram("cuadrado")
@@ -410,6 +534,43 @@ def menu_figuras_planas() -> None:
             f"Perímetro = {res['perimetro']:.4f} | Apotema = {res['apotema']:.4f} | "
             f"Área = {res['area']:.4f}"
         )
+    elif op == "11":
+        show_diagram("semicirculo")
+        radio = prompt_positive_float("radio (r)")
+        res = calcular_semicirculo(radio)
+        print("Fórmulas: P = r*(pi + 2) | A = (pi * r^2) / 2")
+        print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+    elif op == "12":
+        show_diagram("ovalo")
+        while True:
+            a = prompt_positive_float("semieje mayor (a)")
+            b = prompt_positive_float("semieje menor (b)")
+            try:
+                res = calcular_ovalo(a, b)
+                print("Fórmulas: P ≈ Ramanujan(a, b) | A = pi * a * b")
+                print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
+    elif op == "13":
+        show_diagram("corazon")
+        radio = prompt_positive_float("radio de lóbulo (r)")
+        res = calcular_corazon(radio)
+        print("Fórmulas: P = 2*r*(pi + 2) | A = r^2*(pi + 4)")
+        print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+    elif op in ("14", "15"):
+        n_puntas = 5 if op == "14" else 6
+        show_diagram("estrella5" if n_puntas == 5 else "estrella6")
+        while True:
+            r_ext = prompt_positive_float("radio exterior (R)")
+            r_int = prompt_positive_float("radio interior (r)")
+            try:
+                res = calcular_estrella(n_puntas, r_ext, r_int)
+                print(f"Fórmulas: P = {2*n_puntas}*lado | A = {n_puntas}*R*r*sin(pi/{n_puntas})")
+                print(f"Perímetro = {res['perimetro']:.4f} | Área = {res['area']:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
     else:
         print("  [!] Opción no válida.")
 
@@ -483,19 +644,61 @@ def menu_solidos_regulares() -> None:
 
 
 def menu_solido_irregular() -> None:
-    print("\n--- Sólido Irregular (Principio de Arquímedes - Desplazamiento) ---")
-    show_diagram("irregular")
-    print("Método: Sumergir el sólido en un fluido y medir el volumen desplazado (V = Vf - Vi).")
-    while True:
-        v_inicial = prompt_non_negative_float("volumen inicial (Vi)")
-        v_final = prompt_non_negative_float("volumen final (Vf)")
-        try:
-            vol = calcular_solido_irregular(v_inicial, v_final)
-            print(f"Fórmula: V = Vf - Vi = {v_final:.4f} - {v_inicial:.4f}")
-            print(f"Volumen del sólido irregular = {vol:.4f}")
-            break
-        except ValueError as err:
-            print(f"  [!] {err}")
+    print("\n--- Sólido Irregular (Métodos de Cálculo de Volumen) ---")
+    print(
+        "1. Desplazamiento (Arquímedes) | 2. Prisma irregular | 3. Pirámide irregular\n"
+        "4. Sólido compuesto | 5. Poliedro irregular (Secciones / Prismatoide)"
+    )
+    op = input("Seleccione una opción (1-5): ").strip()
+
+    if op == "1":
+        show_diagram("irregular")
+        print("Método: Sumergir el sólido en un fluido y medir el volumen desplazado (V = Vf - Vi).")
+        while True:
+            v_inicial = prompt_non_negative_float("volumen inicial (Vi)")
+            v_final = prompt_non_negative_float("volumen final (Vf)")
+            try:
+                vol = calcular_solido_irregular(v_inicial, v_final)
+                print(f"Fórmula: V = Vf - Vi = {v_final:.4f} - {v_inicial:.4f}")
+                print(f"Volumen del sólido irregular = {vol:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
+    elif op == "2":
+        show_diagram("prisma_irregular")
+        ab = prompt_positive_float("área de la base irregular (Ab)")
+        h = prompt_positive_float("altura (h)")
+        print("Fórmula: V = Ab * h")
+        print(f"Volumen = {calcular_prisma_irregular(ab, h):.4f}")
+    elif op == "3":
+        show_diagram("piramide_irregular")
+        ab = prompt_positive_float("área de la base irregular (Ab)")
+        h = prompt_positive_float("altura (h)")
+        print("Fórmula: V = (Ab * h) / 3")
+        print(f"Volumen = {calcular_piramide_irregular(ab, h):.4f}")
+    elif op == "4":
+        show_diagram("solido_compuesto")
+        while True:
+            v1 = prompt_positive_float("volumen componente 1 (V1)")
+            v2 = prompt_non_negative_float("volumen componente 2 (V2)")
+            vh = prompt_non_negative_float("volumen de huecos/recortes (Vh)")
+            try:
+                vol = calcular_solido_compuesto(v1, v2, vh)
+                print("Fórmula: V = V1 + V2 - Vh")
+                print(f"Volumen total compuesto = {vol:.4f}")
+                break
+            except ValueError as err:
+                print(f"  [!] {err}")
+    elif op == "5":
+        show_diagram("poliedro_irregular")
+        a1 = prompt_non_negative_float("área sección inferior (A1)")
+        am = prompt_positive_float("área sección media (Am)")
+        a2 = prompt_non_negative_float("área sección superior (A2)")
+        h = prompt_positive_float("altura total (h)")
+        print("Fórmula (Prismatoide): V = (h / 6) * (A1 + 4*Am + A2)")
+        print(f"Volumen = {calcular_poliedro_irregular(a1, am, a2, h):.4f}")
+    else:
+        print("  [!] Opción no válida.")
 
 
 def main() -> None:

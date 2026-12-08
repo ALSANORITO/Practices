@@ -437,6 +437,54 @@
           "Apotema: ap = l / (2 · tan(π/7)) | Área: A = (P · ap) / 2"
         ]
       },
+      semicirculo: {
+        nombre: "Semicírculo",
+        categoria: "planas",
+        campos: [{ key: "radio", label: "Radio (r)", default: 5 }],
+        formulas: ["Perímetro: P = r · (π + 2)", "Área: A = (π · r²) / 2"]
+      },
+      ovalo: {
+        nombre: "Óvalo (Elipse)",
+        categoria: "planas",
+        campos: [
+          { key: "a", label: "Semieje mayor (a)", default: 7 },
+          { key: "b", label: "Semieje menor (b)", default: 4 }
+        ],
+        formulas: ["Perímetro: P ≈ Ramanujan(a, b)", "Área: A = π · a · b"]
+      },
+      corazon: {
+        nombre: "Corazón",
+        categoria: "planas",
+        campos: [{ key: "radio", label: "Radio de lóbulo (r)", default: 4 }],
+        formulas: [
+          "Modelo: 2 semicírculos + cuadrado rotado (lado 2r)",
+          "Perímetro: P = 2 · r · (π + 2) | Área: A = r² · (π + 4)"
+        ]
+      },
+      estrella5: {
+        nombre: "Estrella de 5 puntas",
+        categoria: "planas",
+        campos: [
+          { key: "r_ext", label: "Radio exterior (R)", default: 10 },
+          { key: "r_int", label: "Radio interior (r)", default: 4 }
+        ],
+        formulas: [
+          "Perímetro: P = 10 · √(R² + r² - 2Rr·cos(π/5))",
+          "Área: A = 5 · R · r · sen(π/5)"
+        ]
+      },
+      estrella6: {
+        nombre: "Estrella de 6 puntas",
+        categoria: "planas",
+        campos: [
+          { key: "r_ext", label: "Radio exterior (R)", default: 10 },
+          { key: "r_int", label: "Radio interior (r)", default: 5 }
+        ],
+        formulas: [
+          "Perímetro: P = 12 · √(R² + r² - 2Rr·cos(π/6))",
+          "Área: A = 6 · R · r · sen(π/6) = 3 · R · r"
+        ]
+      },
       cubo: {
         nombre: "Cubo",
         categoria: "solidos",
@@ -531,6 +579,45 @@
           "Principio de Arquímedes (Desplazamiento): V = Vf - Vi",
           "Equivalencia: 1 mL = 1 cm³"
         ]
+      },
+      prisma_irregular: {
+        nombre: "Prisma Irregular",
+        categoria: "irregular",
+        campos: [
+          { key: "ab", label: "Área base irregular (Ab)", default: 24 },
+          { key: "h", label: "Altura (h)", default: 8 }
+        ],
+        formulas: ["Volumen: V = Ab · h"]
+      },
+      piramide_irregular: {
+        nombre: "Pirámide Irregular",
+        categoria: "irregular",
+        campos: [
+          { key: "ab", label: "Área base irregular (Ab)", default: 24 },
+          { key: "h", label: "Altura (h)", default: 9 }
+        ],
+        formulas: ["Volumen: V = (Ab · h) / 3"]
+      },
+      solido_compuesto: {
+        nombre: "Sólido Compuesto",
+        categoria: "irregular",
+        campos: [
+          { key: "v1", label: "Volumen componente 1 (V1)", default: 120 },
+          { key: "v2", label: "Volumen componente 2 (V2)", default: 45 },
+          { key: "v_hueco", label: "Volumen huecos/recortes (Vh)", default: 15 }
+        ],
+        formulas: ["Descomposición aditiva/sustractiva: V = V1 + V2 - Vh"]
+      },
+      poliedro_irregular: {
+        nombre: "Poliedro Irregular",
+        categoria: "irregular",
+        campos: [
+          { key: "a1", label: "Área sección inferior (A1)", default: 30 },
+          { key: "am", label: "Área sección media (Am)", default: 20 },
+          { key: "a2", label: "Área sección superior (A2)", default: 12 },
+          { key: "h", label: "Altura total (h)", default: 6 }
+        ],
+        formulas: ["Fórmula del Prismatoide: V = (h / 6) · (A1 + 4·Am + A2)"]
       }
     };
 
@@ -612,14 +699,14 @@
 
     function parseInputs(shape) {
       const meta = FIGURAS_META[shape];
-      const allowZero = shape === "irregular";
+      const nonNeg = new Set(["vi", "vf", "v2", "v_hueco", "a1", "a2"]);
       const values = {};
       for (const c of meta.campos) {
         const raw = document.getElementById(`inp-${c.key}`).value.trim().replace(",", ".");
         if (raw === "") throw new Error(`Falta el parámetro '${c.label}'.`);
         const val = Number(raw);
         if (!Number.isFinite(val)) throw new Error(`'${c.label}' debe ser un número válido.`);
-        if (allowZero) {
+        if (nonNeg.has(c.key)) {
           if (val < 0) throw new Error(`'${c.label}' no puede ser negativo.`);
         } else if (val <= 0) {
           throw new Error(`'${c.label}' debe ser mayor que 0.`);
@@ -828,6 +915,88 @@
           pasos: [
             `Arista a = ${v.arista} u`,
             `V = ${vol.toFixed(4)} u³ | As = ${as.toFixed(4)} u²`
+          ]
+        };
+      }
+      if (shape === "semicirculo") {
+        const p = v.radio * (Math.PI + 2), a = (Math.PI * (v.radio ** 2)) / 2;
+        return {
+          resultados: [
+            { etiqueta: "Perímetro (P)", valor: p.toFixed(4), unidad: "u" },
+            { etiqueta: "Área (A)", valor: a.toFixed(4), unidad: "u²" }
+          ],
+          pasos: [`P = ${v.radio} × (π + 2) = ${p.toFixed(4)} u`, `A = (π × (${v.radio})²) / 2 = ${a.toFixed(4)} u²`]
+        };
+      }
+      if (shape === "ovalo") {
+        if (v.b > v.a) throw new Error("El semieje mayor (a) debe ser mayor o igual que el semieje menor (b).");
+        const h = ((v.a - v.b) ** 2) / ((v.a + v.b) ** 2);
+        const p = Math.PI * (v.a + v.b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+        const a = Math.PI * v.a * v.b;
+        return {
+          resultados: [
+            { etiqueta: "Perímetro aprox. (P)", valor: p.toFixed(4), unidad: "u" },
+            { etiqueta: "Área (A)", valor: a.toFixed(4), unidad: "u²" }
+          ],
+          pasos: [`P ≈ Ramanujan(${v.a}, ${v.b}) = ${p.toFixed(4)} u`, `A = π × ${v.a} × ${v.b} = ${a.toFixed(4)} u²`]
+        };
+      }
+      if (shape === "corazon") {
+        const p = 2 * v.radio * (Math.PI + 2), a = (v.radio ** 2) * (Math.PI + 4);
+        return {
+          resultados: [
+            { etiqueta: "Perímetro (P)", valor: p.toFixed(4), unidad: "u" },
+            { etiqueta: "Área (A)", valor: a.toFixed(4), unidad: "u²" }
+          ],
+          pasos: [`P = 2 × ${v.radio} × (π + 2) = ${p.toFixed(4)} u`, `A = (${v.radio})² × (π + 4) = ${a.toFixed(4)} u²`]
+        };
+      }
+      if (shape === "estrella5" || shape === "estrella6") {
+        if (v.r_int >= v.r_ext) throw new Error("El radio exterior (R) debe ser estrictamente mayor que el interior (r).");
+        const nP = shape === "estrella5" ? 5 : 6;
+        const ang = Math.PI / nP;
+        const lado = Math.sqrt((v.r_ext ** 2) + (v.r_int ** 2) - 2 * v.r_ext * v.r_int * Math.cos(ang));
+        const p = 2 * nP * lado, a = nP * v.r_ext * v.r_int * Math.sin(ang);
+        return {
+          resultados: [
+            { etiqueta: "Perímetro (P)", valor: p.toFixed(4), unidad: "u" },
+            { etiqueta: "Área (A)", valor: a.toFixed(4), unidad: "u²" }
+          ],
+          pasos: [
+            `P = ${2 * nP} × √(${v.r_ext}² + ${v.r_int}² - 2·${v.r_ext}·${v.r_int}·cos(π/${nP})) = ${p.toFixed(4)} u`,
+            `A = ${nP} × ${v.r_ext} × ${v.r_int} × sen(π/${nP}) = ${a.toFixed(4)} u²`
+          ]
+        };
+      }
+      if (shape === "prisma_irregular") {
+        const vol = v.ab * v.h;
+        return {
+          resultados: [{ etiqueta: "Volumen (V)", valor: vol.toFixed(4), unidad: "u³" }],
+          pasos: [`V = Ab × h = ${v.ab} × ${v.h} = ${vol.toFixed(4)} u³`]
+        };
+      }
+      if (shape === "piramide_irregular") {
+        const vol = (v.ab * v.h) / 3;
+        return {
+          resultados: [{ etiqueta: "Volumen (V)", valor: vol.toFixed(4), unidad: "u³" }],
+          pasos: [`V = (Ab × h) / 3 = (${v.ab} × ${v.h}) / 3 = ${vol.toFixed(4)} u³`]
+        };
+      }
+      if (shape === "solido_compuesto") {
+        const vol = v.v1 + v.v2 - v.v_hueco;
+        if (vol <= 0) throw new Error("El volumen neto (V1 + V2 - Vh) debe ser mayor que 0.");
+        return {
+          resultados: [{ etiqueta: "Volumen Neto (V)", valor: vol.toFixed(4), unidad: "u³" }],
+          pasos: [`V = V1 + V2 - Vh = ${v.v1} + ${v.v2} - ${v.v_hueco} = ${vol.toFixed(4)} u³`]
+        };
+      }
+      if (shape === "poliedro_irregular") {
+        const vol = (v.h / 6) * (v.a1 + 4 * v.am + v.a2);
+        return {
+          resultados: [{ etiqueta: "Volumen (V)", valor: vol.toFixed(4), unidad: "u³" }],
+          pasos: [
+            `V = (${v.h} / 6) × (${v.a1} + 4·${v.am} + ${v.a2}) = ${vol.toFixed(4)} u³`,
+            "Método: Prismatoide / secciones transversales."
           ]
         };
       }
@@ -1052,6 +1221,89 @@
           + `<ellipse cx="${xR + tw/2}" cy="${botY - 26}" rx="26" ry="20" fill="#475569" stroke="#0f172a" stroke-width="2"/>`
           + `<polyline points="${xR},${topY} ${xR},${botY} ${xR+tw},${botY} ${xR+tw},${topY}" fill="none" stroke="#0f172a" stroke-width="3"/>`
           + txt(xR + tw/2, botY + 24, `2. Sumergido: Vf = ${v.vf} mL`);
+      } else if (shape === "semicirculo") {
+        const r = 95, by = cy + 36;
+        body = `<path d="M ${cx - r},${by} A ${r},${r} 0 0,1 ${cx + r},${by} Z" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${cx}" y1="${by}" x2="${cx + r}" y2="${by}" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrow)"/>`
+          + `<circle cx="${cx}" cy="${by}" r="4" fill="#dc2626"/>`
+          + txt(cx + r/2, by - 12, `r = ${v.radio}`, "#dc2626")
+          + txt(cx, by + 24, `d = ${2 * v.radio}`);
+      } else if (shape === "ovalo") {
+        const rx = 130, ry = rx * Math.max(0.32, Math.min(0.95, v.b / v.a));
+        body = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="3"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${cx + rx}" y2="${cy}" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow)"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - ry}" stroke="#059669" stroke-width="2"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#0f172a"/>`
+          + txt(cx + rx/2, cy + 18, `a = ${v.a}`, "#dc2626")
+          + txt(cx - 28, cy - ry/2, `b = ${v.b}`, "#059669");
+      } else if (shape === "corazon") {
+        const px = 46, d = px * Math.SQRT2, y0 = cy - 42;
+        const pL = [cx - d, y0 + d], pN = [cx, y0], pR = [cx + d, y0 + d], pB = [cx, y0 + 2 * d];
+        const c2 = [cx + d/2, y0 + d/2];
+        body = `<path d="M ${pL[0].toFixed(1)},${pL[1].toFixed(1)} A ${px},${px} 0 1,1 ${pN[0]},${pN[1]} A ${px},${px} 0 1,1 ${pR[0].toFixed(1)},${pR[1].toFixed(1)} L ${pB[0]},${pB[1].toFixed(1)} Z" fill="#fecdd3" stroke="#be123c" stroke-width="3"/>`
+          + `<polyline points="${pL[0].toFixed(1)},${pL[1].toFixed(1)} ${pN[0]},${pN[1]} ${pR[0].toFixed(1)},${pR[1].toFixed(1)}" fill="none" stroke="#9f1239" stroke-width="1.5" stroke-dasharray="5,4"/>`
+          + `<line x1="${c2[0].toFixed(1)}" y1="${c2[1].toFixed(1)}" x2="${(c2[0]+px).toFixed(1)}" y2="${c2[1].toFixed(1)}" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>`
+          + txt(c2[0] + px/2, c2[1] - 12, `r = ${v.radio}`, "#0f172a");
+      } else if (shape === "estrella5" || shape === "estrella6") {
+        const nP = shape === "estrella5" ? 5 : 6;
+        const rOut = 104, rIn = rOut * Math.max(0.18, Math.min(0.88, v.r_int / v.r_ext));
+        const pts = [];
+        for (let i = 0; i < 2 * nP; i++) {
+          const rad = i % 2 === 0 ? rOut : rIn;
+          const ang = -Math.PI / 2 + (i * Math.PI) / nP;
+          pts.push([cx + rad * Math.cos(ang), cy + rad * Math.sin(ang)]);
+        }
+        const ptsAttr = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+        body = `<polygon points="${ptsAttr}" fill="#fde68a" stroke="#b45309" stroke-width="2.5"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${pts[0][0].toFixed(1)}" y2="${pts[0][1].toFixed(1)}" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,4"/>`
+          + `<line x1="${cx}" y1="${cy}" x2="${pts[1][0].toFixed(1)}" y2="${pts[1][1].toFixed(1)}" stroke="#059669" stroke-width="2" stroke-dasharray="4,4"/>`
+          + txt(cx - 34, cy - rOut * 0.52, `R = ${v.r_ext}`, "#dc2626")
+          + txt(cx + 42, cy - rIn * 0.35, `r = ${v.r_int}`, "#059669");
+      } else if (shape === "prisma_irregular") {
+        const top = [[cx-75,cy-55],[cx-10,cy-82],[cx+75,cy-60],[cx+55,cy-20],[cx-45,cy-16]];
+        const bot = top.map(([x,y]) => [x, y + 115]);
+        let faces = `<polygon points="${bot.map(p=>p.join(',')).join(' ')}" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/>`;
+        for (let i = 0; i < top.length; i++) {
+          const nx = (i + 1) % top.length;
+          faces += `<polygon points="${top[i]} ${top[nx]} ${bot[nx]} ${bot[i]}" fill="#bfdbfe" stroke="#1e40af" stroke-width="1.8"/>`;
+        }
+        faces += `<polygon points="${top.map(p=>p.join(',')).join(' ')}" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5"/>`;
+        body = faces + txt(cx, cy - 48, `Ab = ${v.ab}`) + txt(cx + 115, cy + 6, `h = ${v.h}`, "#dc2626");
+      } else if (shape === "piramide_irregular") {
+        const base = [[cx-85,cy+65],[cx-25,cy+92],[cx+85,cy+68],[cx+52,cy+22],[cx-45,cy+20]];
+        const apex = [cx + 5, cy - 92];
+        let faces = `<polygon points="${base.map(p=>p.join(',')).join(' ')}" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/>`;
+        for (let i = 0; i < base.length; i++) {
+          const nx = (i + 1) % base.length;
+          faces += `<polygon points="${base[i]} ${base[nx]} ${apex}" fill="#bfdbfe" stroke="#1e40af" stroke-width="1.8"/>`;
+        }
+        body = faces
+          + `<line x1="${apex[0]}" y1="${apex[1]}" x2="${cx}" y2="${cy+54}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4"/>`
+          + txt(cx + 38, cy - 12, `h = ${v.h}`, "#dc2626")
+          + txt(cx, cy + 118, `Ab = ${v.ab}`);
+      } else if (shape === "solido_compuesto") {
+        body = `<rect x="${cx-108}" y="${cy-8}" width="216" height="90" fill="#bfdbfe" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<rect x="${cx-55}" y="${cy-82}" width="110" height="74" fill="#93c5fd" stroke="#1e40af" stroke-width="2.5"/>`
+          + `<ellipse cx="${cx}" cy="${cy+38}" rx="32" ry="24" fill="#f8fafc" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,3"/>`
+          + txt(cx, cy - 42, `+ V2 = ${v.v2}`)
+          + txt(cx - 72, cy + 40, `V1 = ${v.v1}`)
+          + txt(cx, cy + 42, `-Vh=${v.v_hueco}`, "#dc2626", "middle", 12);
+      } else if (shape === "poliedro_irregular") {
+        const pInf = [[cx-95,cy+76],[cx+85,cy+82],[cx+105,cy+44],[cx-65,cy+38]];
+        const pMed = [[cx-72,cy+6],[cx+68,cy+10],[cx+80,cy-18],[cx-50,cy-22]];
+        const pSup = [[cx-48,cy-68],[cx+42,cy-62],[cx+55,cy-86],[cx-32,cy-88]];
+        let faces = "";
+        for (let i = 0; i < 4; i++) {
+          const nx = (i + 1) % 4;
+          faces += `<polygon points="${pInf[i]} ${pInf[nx]} ${pSup[nx]} ${pSup[i]}" fill="#bfdbfe" stroke="#1e40af" stroke-width="1.8"/>`;
+        }
+        faces += `<polygon points="${pSup.map(p=>p.join(',')).join(' ')}" fill="#dbeafe" stroke="#1e40af" stroke-width="2"/>`;
+        faces += `<polygon points="${pMed.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="5,4"/>`;
+        body = faces
+          + txt(cx + 130, cy - 72, `A2 = ${v.a2}`)
+          + txt(cx + 130, cy - 4, `Am = ${v.am}`, "#059669")
+          + txt(cx + 130, cy + 62, `A1 = ${v.a1}`)
+          + txt(cx - 122, cy, `h = ${v.h}`, "#dc2626");
       }
 
       svgEl.innerHTML = gridBackground() + body;

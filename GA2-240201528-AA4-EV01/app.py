@@ -8,16 +8,24 @@ from calculadora_geometrica import (
     calcular_cilindro,
     calcular_circulo,
     calcular_cono,
+    calcular_corazon,
     calcular_cuadrado,
     calcular_cubo,
     calcular_esfera,
+    calcular_estrella,
+    calcular_ovalo,
     calcular_piramide,
+    calcular_piramide_irregular,
     calcular_poliedro_regular,
+    calcular_poliedro_irregular,
     calcular_poligono_regular,
     calcular_prisma,
+    calcular_prisma_irregular,
     calcular_rectangulo,
     calcular_rombo,
     calcular_romboide,
+    calcular_semicirculo,
+    calcular_solido_compuesto,
     calcular_solido_irregular,
     calcular_trapecio,
     calcular_triangulo,
@@ -118,6 +126,54 @@ FIGURAS_META: Dict[str, Dict[str, Any]] = {
             "Apotema: ap = l / (2 · tan(π/7)) | Área: A = (P · ap) / 2",
         ],
     },
+    "semicirculo": {
+        "nombre": "Semicírculo",
+        "categoria": "planas",
+        "campos": [{"key": "radio", "label": "Radio (r)", "default": 5}],
+        "formulas": ["Perímetro: P = r · (π + 2)", "Área: A = (π · r²) / 2"],
+    },
+    "ovalo": {
+        "nombre": "Óvalo (Elipse)",
+        "categoria": "planas",
+        "campos": [
+            {"key": "a", "label": "Semieje mayor (a)", "default": 7},
+            {"key": "b", "label": "Semieje menor (b)", "default": 4},
+        ],
+        "formulas": ["Perímetro: P ≈ Ramanujan(a, b)", "Área: A = π · a · b"],
+    },
+    "corazon": {
+        "nombre": "Corazón",
+        "categoria": "planas",
+        "campos": [{"key": "radio", "label": "Radio de lóbulo (r)", "default": 4}],
+        "formulas": [
+            "Modelo: 2 semicírculos + cuadrado rotado (lado 2r)",
+            "Perímetro: P = 2 · r · (π + 2) | Área: A = r² · (π + 4)",
+        ],
+    },
+    "estrella5": {
+        "nombre": "Estrella de 5 puntas",
+        "categoria": "planas",
+        "campos": [
+            {"key": "r_ext", "label": "Radio exterior (R)", "default": 10},
+            {"key": "r_int", "label": "Radio interior (r)", "default": 4},
+        ],
+        "formulas": [
+            "Perímetro: P = 10 · √(R² + r² - 2Rr·cos(π/5))",
+            "Área: A = 5 · R · r · sen(π/5)",
+        ],
+    },
+    "estrella6": {
+        "nombre": "Estrella de 6 puntas",
+        "categoria": "planas",
+        "campos": [
+            {"key": "r_ext", "label": "Radio exterior (R)", "default": 10},
+            {"key": "r_int", "label": "Radio interior (r)", "default": 5},
+        ],
+        "formulas": [
+            "Perímetro: P = 12 · √(R² + r² - 2Rr·cos(π/6))",
+            "Área: A = 6 · R · r · sen(π/6) = 3 · R · r",
+        ],
+    },
     "cubo": {
         "nombre": "Cubo",
         "categoria": "solidos",
@@ -213,13 +269,52 @@ FIGURAS_META: Dict[str, Dict[str, Any]] = {
             "Equivalencia: 1 mL = 1 cm³",
         ],
     },
+    "prisma_irregular": {
+        "nombre": "Prisma Irregular",
+        "categoria": "irregular",
+        "campos": [
+            {"key": "ab", "label": "Área base irregular (Ab)", "default": 24},
+            {"key": "h", "label": "Altura (h)", "default": 8},
+        ],
+        "formulas": ["Volumen: V = Ab · h"],
+    },
+    "piramide_irregular": {
+        "nombre": "Pirámide Irregular",
+        "categoria": "irregular",
+        "campos": [
+            {"key": "ab", "label": "Área base irregular (Ab)", "default": 24},
+            {"key": "h", "label": "Altura (h)", "default": 9},
+        ],
+        "formulas": ["Volumen: V = (Ab · h) / 3"],
+    },
+    "solido_compuesto": {
+        "nombre": "Sólido Compuesto",
+        "categoria": "irregular",
+        "campos": [
+            {"key": "v1", "label": "Volumen componente 1 (V1)", "default": 120},
+            {"key": "v2", "label": "Volumen componente 2 (V2)", "default": 45},
+            {"key": "v_hueco", "label": "Volumen huecos/recortes (Vh)", "default": 15},
+        ],
+        "formulas": ["Descomposición aditiva/sustractiva: V = V1 + V2 - Vh"],
+    },
+    "poliedro_irregular": {
+        "nombre": "Poliedro Irregular",
+        "categoria": "irregular",
+        "campos": [
+            {"key": "a1", "label": "Área sección inferior (A1)", "default": 30},
+            {"key": "am", "label": "Área sección media (Am)", "default": 20},
+            {"key": "a2", "label": "Área sección superior (A2)", "default": 12},
+            {"key": "h", "label": "Altura total (h)", "default": 6},
+        ],
+        "formulas": ["Fórmula del Prismatoide: V = (h / 6) · (A1 + 4·Am + A2)"],
+    },
 }
 
 
 def _parse_params(figura: str, raw_params: Dict[str, Any]) -> Dict[str, float]:
     meta = FIGURAS_META[figura]
     parsed: Dict[str, float] = {}
-    allow_zero = figura == "irregular"
+    non_negative_keys = {"vi", "vf", "v2", "v_hueco", "a1", "a2"}
     for campo in meta["campos"]:
         key = campo["key"]
         if key not in raw_params:
@@ -230,7 +325,7 @@ def _parse_params(figura: str, raw_params: Dict[str, Any]) -> Dict[str, float]:
             raise ValueError(f"'{campo['label']}' debe ser un número válido.") from exc
         if not math.isfinite(val):
             raise ValueError(f"'{campo['label']}' debe ser un número finito.")
-        if allow_zero:
+        if key in non_negative_keys:
             if val < 0:
                 raise ValueError(f"'{campo['label']}' no puede ser negativo.")
         elif val <= 0:
@@ -339,6 +434,55 @@ def _compute(figura: str, v: Dict[str, float]) -> Dict[str, Any]:
                 f"A = ({r['perimetro']:.4f} × {r['apotema']:.4f}) / 2 = {r['area']:.4f} u²",
             ],
         }
+    if figura == "semicirculo":
+        r = calcular_semicirculo(v["radio"])
+        return {
+            "resultados": [
+                {"etiqueta": "Perímetro (P)", "valor": f"{r['perimetro']:.4f}", "unidad": "u"},
+                {"etiqueta": "Área (A)", "valor": f"{r['area']:.4f}", "unidad": "u²"},
+            ],
+            "pasos": [
+                f"P = {v['radio']:g} × (π + 2) = {r['perimetro']:.4f} u",
+                f"A = (π × ({v['radio']:g})²) / 2 = {r['area']:.4f} u²",
+            ],
+        }
+    if figura == "ovalo":
+        r = calcular_ovalo(v["a"], v["b"])
+        return {
+            "resultados": [
+                {"etiqueta": "Perímetro aprox. (P)", "valor": f"{r['perimetro']:.4f}", "unidad": "u"},
+                {"etiqueta": "Área (A)", "valor": f"{r['area']:.4f}", "unidad": "u²"},
+            ],
+            "pasos": [
+                f"P ≈ Ramanujan({v['a']:g}, {v['b']:g}) = {r['perimetro']:.4f} u",
+                f"A = π × {v['a']:g} × {v['b']:g} = {r['area']:.4f} u²",
+            ],
+        }
+    if figura == "corazon":
+        r = calcular_corazon(v["radio"])
+        return {
+            "resultados": [
+                {"etiqueta": "Perímetro (P)", "valor": f"{r['perimetro']:.4f}", "unidad": "u"},
+                {"etiqueta": "Área (A)", "valor": f"{r['area']:.4f}", "unidad": "u²"},
+            ],
+            "pasos": [
+                f"P = 2 × {v['radio']:g} × (π + 2) = {r['perimetro']:.4f} u",
+                f"A = ({v['radio']:g})² × (π + 4) = {r['area']:.4f} u²",
+            ],
+        }
+    if figura in ("estrella5", "estrella6"):
+        n_p = 5 if figura == "estrella5" else 6
+        r = calcular_estrella(n_p, v["r_ext"], v["r_int"])
+        return {
+            "resultados": [
+                {"etiqueta": "Perímetro (P)", "valor": f"{r['perimetro']:.4f}", "unidad": "u"},
+                {"etiqueta": "Área (A)", "valor": f"{r['area']:.4f}", "unidad": "u²"},
+            ],
+            "pasos": [
+                f"P = {2 * n_p} × √({v['r_ext']:g}² + {v['r_int']:g}² - 2·{v['r_ext']:g}·{v['r_int']:g}·cos(π/{n_p})) = {r['perimetro']:.4f} u",
+                f"A = {n_p} × {v['r_ext']:g} × {v['r_int']:g} × sen(π/{n_p}) = {r['area']:.4f} u²",
+            ],
+        }
     if figura == "cubo":
         r = calcular_cubo(v["arista"])
         return {
@@ -422,6 +566,33 @@ def _compute(figura: str, v: Dict[str, float]) -> Dict[str, Any]:
             "pasos": [
                 f"Arista a = {v['arista']:g} u",
                 f"V = {r['volumen']:.4f} u³ | As = {r['area_superficial']:.4f} u²",
+            ],
+        }
+    if figura == "prisma_irregular":
+        vol = calcular_prisma_irregular(v["ab"], v["h"])
+        return {
+            "resultados": [{"etiqueta": "Volumen (V)", "valor": f"{vol:.4f}", "unidad": "u³"}],
+            "pasos": [f"V = Ab × h = {v['ab']:g} × {v['h']:g} = {vol:.4f} u³"],
+        }
+    if figura == "piramide_irregular":
+        vol = calcular_piramide_irregular(v["ab"], v["h"])
+        return {
+            "resultados": [{"etiqueta": "Volumen (V)", "valor": f"{vol:.4f}", "unidad": "u³"}],
+            "pasos": [f"V = (Ab × h) / 3 = ({v['ab']:g} × {v['h']:g}) / 3 = {vol:.4f} u³"],
+        }
+    if figura == "solido_compuesto":
+        vol = calcular_solido_compuesto(v["v1"], v["v2"], v["v_hueco"])
+        return {
+            "resultados": [{"etiqueta": "Volumen Neto (V)", "valor": f"{vol:.4f}", "unidad": "u³"}],
+            "pasos": [f"V = V1 + V2 - Vh = {v['v1']:g} + {v['v2']:g} - {v['v_hueco']:g} = {vol:.4f} u³"],
+        }
+    if figura == "poliedro_irregular":
+        vol = calcular_poliedro_irregular(v["a1"], v["am"], v["a2"], v["h"])
+        return {
+            "resultados": [{"etiqueta": "Volumen (V)", "valor": f"{vol:.4f}", "unidad": "u³"}],
+            "pasos": [
+                f"V = ({v['h']:g} / 6) × ({v['a1']:g} + 4·{v['am']:g} + {v['a2']:g}) = {vol:.4f} u³",
+                "Método: Prismatoide / secciones transversales.",
             ],
         }
     vol = calcular_solido_irregular(v["vi"], v["vf"])

@@ -20,7 +20,8 @@ from calculadora_geometrica import (
     calcular_triangulo,
 )
 
-app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
 
 FIGURAS_META: Dict[str, Dict[str, Any]] = {
     "cuadrado": {

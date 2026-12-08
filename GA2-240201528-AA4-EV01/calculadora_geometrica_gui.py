@@ -11,6 +11,7 @@ from calculadora_geometrica import (
     calcular_cubo,
     calcular_esfera,
     calcular_piramide,
+    calcular_poliedro_regular,
     calcular_poligono_regular,
     calcular_prisma,
     calcular_rectangulo,
@@ -145,6 +146,30 @@ FIGURAS_CONFIG: Dict[str, Dict] = {
             ("altura", "Altura (h)", "7"),
         ],
         "formulas": "Volumen: V = (l · a · h) / 3\nÁrea superficial: As = Ab + Al",
+    },
+    "Tetraedro Regular": {
+        "categoria": "Sólidos Regulares",
+        "key": "tetraedro",
+        "campos": [("arista", "Arista (a)", "5")],
+        "formulas": "Volumen: V = (√2 / 12) · a³\nÁrea superficial: As = √3 · a²",
+    },
+    "Octaedro Regular": {
+        "categoria": "Sólidos Regulares",
+        "key": "octaedro",
+        "campos": [("arista", "Arista (a)", "5")],
+        "formulas": "Volumen: V = (√2 / 3) · a³\nÁrea superficial: As = 2√3 · a²",
+    },
+    "Dodecaedro Regular": {
+        "categoria": "Sólidos Regulares",
+        "key": "dodecaedro",
+        "campos": [("arista", "Arista (a)", "4")],
+        "formulas": "Volumen: V = ((15 + 7√5) / 4) · a³\nÁrea superficial: As = 3√(25 + 10√5) · a²",
+    },
+    "Icosaedro Regular": {
+        "categoria": "Sólidos Regulares",
+        "key": "icosaedro",
+        "campos": [("arista", "Arista (a)", "4")],
+        "formulas": "Volumen: V = (5(3 + √5) / 12) · a³\nÁrea superficial: As = 5√3 · a²",
     },
     "Sólido Irregular (Arquímedes)": {
         "categoria": "Sólido Irregular",
@@ -428,6 +453,9 @@ class CalculadoraGeometricaApp(tk.Tk):
         if key == "piramide":
             r = calcular_piramide(v["largo"], v["ancho"], v["altura"])
             return [f"Volumen          = {r['volumen']:.4f} u³", f"Área superficial = {r['area_superficial']:.4f} u²"]
+        if key in ("tetraedro", "octaedro", "dodecaedro", "icosaedro"):
+            r = calcular_poliedro_regular(key, v["arista"])
+            return [f"Volumen          = {r['volumen']:.4f} u³", f"Área superficial = {r['area_superficial']:.4f} u²"]
         vol = calcular_solido_irregular(v["vi"], v["vf"])
         return [
             f"V = {v['vf']:.2f} - {v['vi']:.2f} = {vol:.4f} cm³",
@@ -626,6 +654,9 @@ class CalculadoraGeometricaApp(tk.Tk):
             c.create_text((p1[0] + p2[0]) / 2, p1[1] + 20, text=f"l = {v['largo']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
             c.create_text((p2[0] + p3[0]) / 2 + 28, (p2[1] + p3[1]) / 2 + 12, text=f"a = {v['ancho']:g}", fill="#0F172A", font=("Segoe UI", 10, "bold"))
 
+        elif key in ("tetraedro", "octaedro", "dodecaedro", "icosaedro"):
+            self._draw_platonic_3d(c, key, cx, cy, min(w, h) * 0.28, v["arista"])
+
         elif key == "irregular":
             vi, vf = v["vi"], v["vf"]
             max_v = max(vf * 1.2, 10.0)
@@ -669,6 +700,71 @@ class CalculadoraGeometricaApp(tk.Tk):
                 fill="#0F172A",
                 font=("Segoe UI", 12, "bold"),
             )
+
+    def _draw_platonic_3d(
+        self, c: tk.Canvas, key: str, cx: float, cy: float, radius: float, arista: float
+    ) -> None:
+        phi = (1 + math.sqrt(5)) / 2
+        meshes = {
+            "tetraedro": (
+                [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)],
+                [(0, 1, 2), (0, 2, 3), (0, 3, 1), (1, 3, 2)],
+            ),
+            "octaedro": (
+                [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)],
+                [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)],
+            ),
+            "icosaedro": (
+                [
+                    (0, 1, phi), (0, -1, phi), (0, 1, -phi), (0, -1, -phi),
+                    (1, phi, 0), (-1, phi, 0), (1, -phi, 0), (-1, -phi, 0),
+                    (phi, 0, 1), (-phi, 0, 1), (phi, 0, -1), (-phi, 0, -1),
+                ],
+                [
+                    (0, 1, 8), (0, 1, 9), (0, 4, 5), (0, 4, 8), (0, 5, 9),
+                    (1, 6, 7), (1, 6, 8), (1, 7, 9), (2, 3, 10), (2, 3, 11),
+                    (2, 4, 5), (2, 4, 10), (2, 5, 11), (3, 6, 7), (3, 6, 10),
+                    (3, 7, 11), (4, 8, 10), (5, 9, 11), (6, 8, 10), (7, 9, 11),
+                ],
+            ),
+            "dodecaedro": (
+                [
+                    (0.53934, 0.0, 1.41202), (-0.53934, 0.0, 1.41202), (0.0, 1.41202, 0.53934),
+                    (0.87268, 0.87268, 0.87268), (-0.87268, 0.87268, 0.87268), (0.0, -1.41202, 0.53934),
+                    (0.87268, -0.87268, 0.87268), (-0.87268, -0.87268, 0.87268), (0.53934, 0.0, -1.41202),
+                    (-0.53934, 0.0, -1.41202), (0.0, 1.41202, -0.53934), (0.87268, 0.87268, -0.87268),
+                    (-0.87268, 0.87268, -0.87268), (0.0, -1.41202, -0.53934), (0.87268, -0.87268, -0.87268),
+                    (-0.87268, -0.87268, -0.87268), (1.41202, 0.53934, 0.0), (-1.41202, 0.53934, 0.0),
+                    (1.41202, -0.53934, 0.0), (-1.41202, -0.53934, 0.0),
+                ],
+                [
+                    (4, 1, 0, 3, 2), (5, 6, 0, 1, 7), (10, 11, 8, 9, 12), (15, 9, 8, 14, 13),
+                    (11, 10, 2, 3, 16), (17, 4, 2, 10, 12), (18, 6, 5, 13, 14), (15, 13, 5, 7, 19),
+                    (16, 3, 0, 6, 18), (19, 7, 1, 4, 17), (18, 14, 8, 11, 16), (17, 12, 9, 15, 19),
+                ],
+            ),
+        }
+        verts, faces = meshes[key]
+        max_r = max(math.sqrt(x * x + y * y + z * z) for x, y, z in verts)
+        scale = radius / max_r
+        ay, ax = 0.55, 0.42
+        cy_a, sy_a = math.cos(ay), math.sin(ay)
+        cx_a, sx_a = math.cos(ax), math.sin(ax)
+
+        rot = []
+        for x, y, z in verts:
+            x1, z1 = x * cy_a + z * sy_a, -x * sy_a + z * cy_a
+            y2, z2 = y * cx_a - z1 * sx_a, y * sx_a + z1 * cx_a
+            rot.append((x1 * scale, y2 * scale, z2 * scale))
+
+        shades = ["#93C5FD", "#BFDBFE", "#DBEAFE", "#60A5FA"]
+        ordered_faces = sorted(faces, key=lambda f: sum(rot[i][2] for i in f) / len(f))
+        for idx, face in enumerate(ordered_faces):
+            pts = [(cx + rot[i][0], cy - rot[i][1]) for i in face]
+            avg_z = sum(rot[i][2] for i in face) / len(face)
+            fill = shades[min(3, max(0, int((avg_z / radius + 0.6) * 2.5)))]
+            c.create_polygon(pts, fill=fill, outline="#1E40AF", width=2)
+        c.create_text(cx, cy + radius + 24, text=f"Arista a = {arista:g}", fill="#0F172A", font=("Segoe UI", 11, "bold"))
 
 
 if __name__ == "__main__":

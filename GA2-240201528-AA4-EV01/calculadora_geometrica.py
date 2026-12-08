@@ -131,6 +131,38 @@ DIAGRAMS: Dict[str, str] = {
       /____/____/
            l
     """,
+    "tetraedro": r"""
+           /\
+          /||\
+         / || \
+        /  ||  \  a
+       /___||___\
+          a
+    """,
+    "octaedro": r"""
+           /\
+          /||\
+         / || \
+        <--+---> a
+         \ || /
+          \||/
+           \/
+    """,
+    "dodecaedro": r"""
+          .---.
+        .' \ / '.
+       /  .-+-.  \  a
+       \  |   |  /
+        '. \_/ .'
+          '---'
+    """,
+    "icosaedro": r"""
+           /\
+         ./__\.
+        / \  / \  a
+        \ /__\/
+         '.__.'
+    """,
     "irregular": r"""
       |         |      |         |
       | ~~~~~~~ | Vf   | ~~~~~~~ |
@@ -265,6 +297,20 @@ def calcular_piramide(largo: float, ancho: float, altura: float) -> Dict[str, fl
     }
 
 
+def calcular_poliedro_regular(tipo: str, arista: float) -> Dict[str, float]:
+    s5 = math.sqrt(5)
+    factores = {
+        "tetraedro": (math.sqrt(2) / 12, math.sqrt(3)),
+        "octaedro": (math.sqrt(2) / 3, 2 * math.sqrt(3)),
+        "dodecaedro": ((15 + 7 * s5) / 4, 3 * math.sqrt(25 + 10 * s5)),
+        "icosaedro": ((5 * (3 + s5)) / 12, 5 * math.sqrt(3)),
+    }
+    if tipo not in factores:
+        raise ValueError(f"Poliedro no soportado: {tipo}")
+    fv, fa = factores[tipo]
+    return {"volumen": fv * (arista ** 3), "area_superficial": fa * (arista ** 2)}
+
+
 def calcular_solido_irregular(v_inicial: float, v_final: float) -> float:
     if v_final <= v_inicial:
         raise ValueError("El volumen final (Vf) debe ser mayor que el inicial (Vi).")
@@ -370,8 +416,12 @@ def menu_figuras_planas() -> None:
 
 def menu_solidos_regulares() -> None:
     print("\n--- Sólidos Regulares (Volumen y Área Superficial) ---")
-    print("1. Cubo | 2. Prisma rectangular | 3. Cilindro | 4. Esfera | 5. Cono | 6. Pirámide")
-    op = input("Seleccione una opción (1-6): ").strip()
+    print(
+        "1. Cubo | 2. Prisma rectangular | 3. Cilindro | 4. Esfera | 5. Cono\n"
+        "6. Pirámide | 7. Tetraedro regular | 8. Octaedro regular\n"
+        "9. Dodecaedro regular | 10. Icosaedro regular"
+    )
+    op = input("Seleccione una opción (1-10): ").strip()
 
     if op == "1":
         show_diagram("cubo")
@@ -414,6 +464,19 @@ def menu_solidos_regulares() -> None:
         altura = prompt_positive_float("altura (h)")
         res = calcular_piramide(largo, ancho, altura)
         print("Fórmulas: V = (l * a * h) / 3 | As = Ab + Al")
+        print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
+    elif op in ("7", "8", "9", "10"):
+        poliedros = {
+            "7": ("tetraedro", "V = (sqrt(2)/12)*a^3 | As = sqrt(3)*a^2"),
+            "8": ("octaedro", "V = (sqrt(2)/3)*a^3 | As = 2*sqrt(3)*a^2"),
+            "9": ("dodecaedro", "V = ((15 + 7*sqrt(5))/4)*a^3 | As = 3*sqrt(25 + 10*sqrt(5))*a^2"),
+            "10": ("icosaedro", "V = (5*(3 + sqrt(5))/12)*a^3 | As = 5*sqrt(3)*a^2"),
+        }
+        pkey, formulas = poliedros[op]
+        show_diagram(pkey)
+        arista = prompt_positive_float("arista (a)")
+        res = calcular_poliedro_regular(pkey, arista)
+        print(f"Fórmulas: {formulas}")
         print(f"Volumen = {res['volumen']:.4f} | Área superficial = {res['area_superficial']:.4f}")
     else:
         print("  [!] Opción no válida.")

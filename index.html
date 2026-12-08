@@ -490,6 +490,36 @@
         ],
         formulas: ["Volumen: V = (l · a · h) / 3", "Área superficial: As = Ab + Al"]
       },
+      tetraedro: {
+        nombre: "Tetraedro Regular",
+        categoria: "solidos",
+        campos: [{ key: "arista", label: "Arista (a)", default: 5 }],
+        formulas: ["Volumen: V = (√2 / 12) · a³", "Área superficial: As = √3 · a²"]
+      },
+      octaedro: {
+        nombre: "Octaedro Regular",
+        categoria: "solidos",
+        campos: [{ key: "arista", label: "Arista (a)", default: 5 }],
+        formulas: ["Volumen: V = (√2 / 3) · a³", "Área superficial: As = 2√3 · a²"]
+      },
+      dodecaedro: {
+        nombre: "Dodecaedro Regular",
+        categoria: "solidos",
+        campos: [{ key: "arista", label: "Arista (a)", default: 4 }],
+        formulas: [
+          "Volumen: V = ((15 + 7√5) / 4) · a³",
+          "Área superficial: As = 3√(25 + 10√5) · a²"
+        ]
+      },
+      icosaedro: {
+        nombre: "Icosaedro Regular",
+        categoria: "solidos",
+        campos: [{ key: "arista", label: "Arista (a)", default: 4 }],
+        formulas: [
+          "Volumen: V = (5(3 + √5) / 12) · a³",
+          "Área superficial: As = 5√3 · a²"
+        ]
+      },
       irregular: {
         nombre: "Sólido Irregular (Arquímedes)",
         categoria: "irregular",
@@ -780,6 +810,27 @@
           pasos: [`V = (${v.largo} × ${v.ancho} × ${v.altura}) / 3 = ${vol.toFixed(4)} u³`, `As = Ab + Al = ${as.toFixed(4)} u²`]
         };
       }
+      if (shape === "tetraedro" || shape === "octaedro" || shape === "dodecaedro" || shape === "icosaedro") {
+        const s5 = Math.sqrt(5);
+        const factores = {
+          tetraedro: [Math.SQRT2 / 12, Math.sqrt(3)],
+          octaedro: [Math.SQRT2 / 3, 2 * Math.sqrt(3)],
+          dodecaedro: [(15 + 7 * s5) / 4, 3 * Math.sqrt(25 + 10 * s5)],
+          icosaedro: [(5 * (3 + s5)) / 12, 5 * Math.sqrt(3)]
+        };
+        const [fv, fa] = factores[shape];
+        const vol = fv * (v.arista ** 3), as = fa * (v.arista ** 2);
+        return {
+          resultados: [
+            { etiqueta: "Volumen (V)", valor: vol.toFixed(4), unidad: "u³" },
+            { etiqueta: "Área Superficial (As)", valor: as.toFixed(4), unidad: "u²" }
+          ],
+          pasos: [
+            `Arista a = ${v.arista} u`,
+            `V = ${vol.toFixed(4)} u³ | As = ${as.toFixed(4)} u²`
+          ]
+        };
+      }
       if (v.vf <= v.vi) {
         throw new Error("El volumen final (Vf) debe ser mayor que el inicial (Vi).");
       }
@@ -985,6 +1036,8 @@
           + txt(baseC[0] + 34, (apex[1]+baseC[1])/2, `h = ${v.altura}`, "#dc2626")
           + txt((p1[0]+p2[0])/2, p1[1] + 22, `l = ${v.largo}`)
           + txt((p2[0]+p3[0])/2 + 30, (p2[1]+p3[1])/2 + 12, `a = ${v.ancho}`);
+      } else if (["tetraedro", "octaedro", "dodecaedro", "icosaedro"].includes(shape)) {
+        body = drawPlatonic3D(shape, cx, cy - 6, 98, v.arista);
       } else if (shape === "irregular") {
         const maxV = Math.max(v.vf * 1.2, 10);
         const th = 180, tw = 96, topY = 66, botY = topY + th;
@@ -1002,6 +1055,52 @@
       }
 
       svgEl.innerHTML = gridBackground() + body;
+    }
+
+    function drawPlatonic3D(shape, cx, cy, radius, arista) {
+      const phi = (1 + Math.sqrt(5)) / 2;
+      const meshes = {
+        tetraedro: {
+          v: [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],
+          f: [[0,1,2],[0,2,3],[0,3,1],[1,3,2]]
+        },
+        octaedro: {
+          v: [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],
+          f: [[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]]
+        },
+        icosaedro: {
+          v: [[0,1,phi],[0,-1,phi],[0,1,-phi],[0,-1,-phi],[1,phi,0],[-1,phi,0],[1,-phi,0],[-1,-phi,0],[phi,0,1],[-phi,0,1],[phi,0,-1],[-phi,0,-1]],
+          f: [[0,1,8],[0,1,9],[0,4,5],[0,4,8],[0,5,9],[1,6,7],[1,6,8],[1,7,9],[2,3,10],[2,3,11],[2,4,5],[2,4,10],[2,5,11],[3,6,7],[3,6,10],[3,7,11],[4,8,10],[5,9,11],[6,8,10],[7,9,11]]
+        },
+        dodecaedro: {
+          v: [[0.53934,0,1.41202],[-0.53934,0,1.41202],[0,1.41202,0.53934],[0.87268,0.87268,0.87268],[-0.87268,0.87268,0.87268],[0,-1.41202,0.53934],[0.87268,-0.87268,0.87268],[-0.87268,-0.87268,0.87268],[0.53934,0,-1.41202],[-0.53934,0,-1.41202],[0,1.41202,-0.53934],[0.87268,0.87268,-0.87268],[-0.87268,0.87268,-0.87268],[0,-1.41202,-0.53934],[0.87268,-0.87268,-0.87268],[-0.87268,-0.87268,-0.87268],[1.41202,0.53934,0],[-1.41202,0.53934,0],[1.41202,-0.53934,0],[-1.41202,-0.53934,0]],
+          f: [[4,1,0,3,2],[5,6,0,1,7],[10,11,8,9,12],[15,9,8,14,13],[11,10,2,3,16],[17,4,2,10,12],[18,6,5,13,14],[15,13,5,7,19],[16,3,0,6,18],[19,7,1,4,17],[18,14,8,11,16],[17,12,9,15,19]]
+        }
+      };
+      const mesh = meshes[shape];
+      const maxR = Math.max(...mesh.v.map(([x,y,z]) => Math.hypot(x,y,z)));
+      const scale = radius / maxR;
+      const ay = 0.55, ax = 0.42;
+      const cyA = Math.cos(ay), syA = Math.sin(ay), cxA = Math.cos(ax), sxA = Math.sin(ax);
+      const rot = mesh.v.map(([x,y,z]) => {
+        const x1 = x * cyA + z * syA, z1 = -x * syA + z * cyA;
+        const y2 = y * cxA - z1 * sxA, z2 = y * sxA + z1 * cxA;
+        return [x1 * scale, y2 * scale, z2 * scale];
+      });
+      const shades = ["#93c5fd", "#bfdbfe", "#dbeafe", "#60a5fa"];
+      const ordered = [...mesh.f].sort((fa, fb) => {
+        const za = fa.reduce((s, i) => s + rot[i][2], 0) / fa.length;
+        const zb = fb.reduce((s, i) => s + rot[i][2], 0) / fb.length;
+        return za - zb;
+      });
+      let svg = "";
+      for (const face of ordered) {
+        const pts = face.map(i => `${(cx + rot[i][0]).toFixed(1)},${(cy - rot[i][1]).toFixed(1)}`).join(" ");
+        const avgZ = face.reduce((s, i) => s + rot[i][2], 0) / face.length;
+        const shade = shades[Math.min(3, Math.max(0, Math.floor((avgZ / radius + 0.6) * 2.5)))];
+        svg += `<polygon points="${pts}" fill="${shade}" stroke="#1e40af" stroke-width="2"/>`;
+      }
+      return svg + txt(cx, cy + radius + 24, `Arista a = ${arista}`);
     }
 
     renderShapesForCategory();

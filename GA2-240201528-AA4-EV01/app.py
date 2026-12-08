@@ -12,6 +12,7 @@ from calculadora_geometrica import (
     calcular_cubo,
     calcular_esfera,
     calcular_piramide,
+    calcular_poliedro_regular,
     calcular_poligono_regular,
     calcular_prisma,
     calcular_rectangulo,
@@ -169,6 +170,36 @@ FIGURAS_META: Dict[str, Dict[str, Any]] = {
             {"key": "altura", "label": "Altura (h)", "default": 7},
         ],
         "formulas": ["Volumen: V = (l · a · h) / 3", "Área superficial: As = Ab + Al"],
+    },
+    "tetraedro": {
+        "nombre": "Tetraedro Regular",
+        "categoria": "solidos",
+        "campos": [{"key": "arista", "label": "Arista (a)", "default": 5}],
+        "formulas": ["Volumen: V = (√2 / 12) · a³", "Área superficial: As = √3 · a²"],
+    },
+    "octaedro": {
+        "nombre": "Octaedro Regular",
+        "categoria": "solidos",
+        "campos": [{"key": "arista", "label": "Arista (a)", "default": 5}],
+        "formulas": ["Volumen: V = (√2 / 3) · a³", "Área superficial: As = 2√3 · a²"],
+    },
+    "dodecaedro": {
+        "nombre": "Dodecaedro Regular",
+        "categoria": "solidos",
+        "campos": [{"key": "arista", "label": "Arista (a)", "default": 4}],
+        "formulas": [
+            "Volumen: V = ((15 + 7√5) / 4) · a³",
+            "Área superficial: As = 3√(25 + 10√5) · a²",
+        ],
+    },
+    "icosaedro": {
+        "nombre": "Icosaedro Regular",
+        "categoria": "solidos",
+        "campos": [{"key": "arista", "label": "Arista (a)", "default": 4}],
+        "formulas": [
+            "Volumen: V = (5(3 + √5) / 12) · a³",
+            "Área superficial: As = 5√3 · a²",
+        ],
     },
     "irregular": {
         "nombre": "Sólido Irregular (Arquímedes)",
@@ -379,6 +410,18 @@ def _compute(figura: str, v: Dict[str, float]) -> Dict[str, Any]:
             "pasos": [
                 f"V = ({v['largo']:g} × {v['ancho']:g} × {v['altura']:g}) / 3 = {r['volumen']:.4f} u³",
                 f"As = Ab + Al = {r['area_superficial']:.4f} u²",
+            ],
+        }
+    if figura in ("tetraedro", "octaedro", "dodecaedro", "icosaedro"):
+        r = calcular_poliedro_regular(figura, v["arista"])
+        return {
+            "resultados": [
+                {"etiqueta": "Volumen (V)", "valor": f"{r['volumen']:.4f}", "unidad": "u³"},
+                {"etiqueta": "Área Superficial (As)", "valor": f"{r['area_superficial']:.4f}", "unidad": "u²"},
+            ],
+            "pasos": [
+                f"Arista a = {v['arista']:g} u",
+                f"V = {r['volumen']:.4f} u³ | As = {r['area_superficial']:.4f} u²",
             ],
         }
     vol = calcular_solido_irregular(v["vi"], v["vf"])
